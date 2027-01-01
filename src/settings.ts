@@ -44,7 +44,7 @@ export function normalizeSettings(raw: unknown): SudokuSettings {
 		keepInk: r.keepInk !== false,
 		showRead: r.showRead !== false,
 		markMistakes: r.markMistakes === true,
-		gridSize: typeof r.gridSize === 'number' && Number.isFinite(r.gridSize) ? Math.min(GRID_MAX, Math.max(GRID_MIN, Math.round(r.gridSize))) : 414,
+		gridSize: typeof r.gridSize === 'number' && Number.isFinite(r.gridSize) ? Math.min(GRID_MAX, Math.max(GRID_MIN, Math.round(r.gridSize))) : 468,
 		penSize: typeof r.penSize === 'number' && Number.isFinite(r.penSize) ? Math.min(PEN_MAX, Math.max(PEN_MIN, r.penSize)) : 0.9,
 		ink: typeof r.ink === 'string' && r.ink in INKS ? r.ink : 'navy',
 	};
@@ -90,10 +90,10 @@ export class SudokuSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName('Grid size')
-			.setDesc('The widest the grid is drawn, in points, however much room there is. At 414 it is the size of a puzzle in a printed book. A phone is narrower than that and uses its whole width.')
+			.setDesc('The widest the grid is drawn, in points, however much room there is. It starts at 468, a little larger than a puzzle in a printed book. A phone is narrower than that and uses its whole width.')
 			.addSlider((sl) =>
 				sl
-					.setLimits(GRID_MIN, GRID_MAX, 18)
+					.setLimits(GRID_MIN, GRID_MAX, 6)
 					.setValue(s.gridSize)
 					.setDynamicTooltip()
 					.onChange((v) => {

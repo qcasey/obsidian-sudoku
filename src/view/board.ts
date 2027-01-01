@@ -54,7 +54,7 @@ const TAIL_WAIT = 0.7;
 /** Css px to a millimetre of glass on an iPad. Elsewhere it is near enough. */
 const PX_PER_MM = 5.2;
 /** The cell, css px, at which the pen is the size it says. On a larger or smaller grid it grows or shrinks with the cell. */
-const USUAL_CELL = 46;
+const USUAL_CELL = 52;
 /** Longest gap between placements of the nib when a stroke is drawn, css px */
 const NIB_STEP = 0.75;
 
