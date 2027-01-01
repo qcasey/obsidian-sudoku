@@ -16,7 +16,7 @@ const query = new URLSearchParams(location.search);
 if (query.get('dark')) document.body.classList.add('theme-dark');
 const asked = query.get('level');
 const level: Difficulty = isDifficulty(asked) ? asked : 'medium';
-const options: BoardOptions = { readOnly: false, keepInk: !query.get('type'), showRead: true, markMistakes: !!query.get('marks') };
+const options: BoardOptions = { readOnly: false, keepInk: !query.get('type'), showRead: true, markMistakes: !!query.get('marks'), penSize: 0.9, ink: query.get('ink') ?? 'navy' };
 
 function fresh(): Puzzle {
 	const made = generate(level);
@@ -39,6 +39,13 @@ if (query.get('embed')) {
 			saved.text = game ? blockText(game.puzzle) : '';
 		},
 		another: () => game?.setPuzzle(fresh()),
+		full: {
+			on: () => document.body.classList.contains('sudoku-full'),
+			set: (on) => {
+				document.body.classList.toggle('sudoku-full', on);
+				game?.restyle();
+			},
+		},
 	});
 }
 

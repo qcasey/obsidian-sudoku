@@ -40,8 +40,13 @@ async function open(query, viewport, scale) {
 	await page.goto('file://' + ROOT + '/dev/harness.html' + query);
 	await page.waitForTimeout(200);
 	await page.evaluate(() => {
-		const fire = (target, type, kind, x, y, id) =>
-			target.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: kind, clientX: x, clientY: y, pressure: type === 'pointerup' ? 0 : 0.35, bubbles: true, cancelable: true, isPrimary: true, button: 0 }));
+		// A made-up pencil reports every 6 ms, as a slow real one does; the pen works from those times.
+		let clock = 1000;
+		const fire = (target, type, kind, x, y, id) => {
+			const e = new PointerEvent(type, { pointerId: id, pointerType: kind, clientX: x, clientY: y, pressure: type === 'pointerup' ? 0 : 0.35, bubbles: true, cancelable: true, isPrimary: true, button: 0 });
+			Object.defineProperty(e, 'timeStamp', { value: (clock += 6) });
+			target.dispatchEvent(e);
+		};
 		const board = () => document.querySelector('.sudoku-board');
 		/** Strokes are lists of [x, y] in the page. */
 		window.penWrite = (strokes) => {

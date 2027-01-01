@@ -15,7 +15,16 @@ export interface SudokuSettings {
 	showRead: boolean;
 	/** Colour a wrong digit as soon as it is entered */
 	markMistakes: boolean;
+	/** Tip size of the pen, mm */
+	penSize: number;
+	/** The ink: one of INKS */
+	ink: string;
 }
+
+/** Foolscap's inks, by the names it keeps them under, and the theme's own accent colour. */
+export const INKS: Record<string, string> = { navy: 'Navy', ink: 'Black', blue: 'Blue', red: 'Red', green: 'Green', purple: 'Purple', gray: 'Gray', accent: 'Accent colour of the theme' };
+export const PEN_MIN = 0.35;
+export const PEN_MAX = 1.9;
 
 export const DEFAULT_FOLDER = 'Attachments/Sudoku';
 
@@ -31,6 +40,8 @@ export function normalizeSettings(raw: unknown): SudokuSettings {
 		keepInk: r.keepInk !== false,
 		showRead: r.showRead !== false,
 		markMistakes: r.markMistakes === true,
+		penSize: typeof r.penSize === 'number' && Number.isFinite(r.penSize) ? Math.min(PEN_MAX, Math.max(PEN_MIN, r.penSize)) : 0.9,
+		ink: typeof r.ink === 'string' && r.ink in INKS ? r.ink : 'navy',
 	};
 }
 
@@ -68,6 +79,31 @@ export class SudokuSettingTab extends PluginSettingTab {
 				for (const level of DIFFICULTIES) d.addOption(level, DIFFICULTY_NAME[level]);
 				d.setValue(s.difficulty).onChange((v) => {
 					if (isDifficulty(v)) s.difficulty = v;
+					save();
+				});
+			});
+
+		new Setting(containerEl)
+			.setName('Pen size')
+			.setDesc('The fountain pen from Foolscap, set for small digits. Its tip in millimetres, as on a tablet held on its side; it grows and shrinks with the grid.')
+			.addSlider((sl) =>
+				sl
+					.setLimits(PEN_MIN, PEN_MAX, 0.05)
+					.setValue(s.penSize)
+					.setDynamicTooltip()
+					.onChange((v) => {
+						s.penSize = v;
+						save();
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName('Ink')
+			.setDesc('For your handwriting and for digits entered from the pad. Each has a lighter shade for a dark theme.')
+			.addDropdown((d) => {
+				for (const [id, name] of Object.entries(INKS)) d.addOption(id, name);
+				d.setValue(s.ink).onChange((v) => {
+					s.ink = v;
 					save();
 				});
 			});

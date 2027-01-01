@@ -81,6 +81,7 @@ export class SudokuView extends TextFileView {
 				options: () => this.plugin.boardOptions(),
 				changed: () => this.requestSave(),
 				another: () => void this.plugin.another(this),
+				full: { on: () => this.plugin.full, set: (on) => this.plugin.setFull(on) },
 			});
 		}
 	}

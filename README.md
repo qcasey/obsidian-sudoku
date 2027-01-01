@@ -7,6 +7,8 @@ An Obsidian plugin: sudoku to write in by hand. On a tablet you write the digits
 - **New puzzle**: the grid icon in the ribbon, or the command *New puzzle*. Easy, Medium, Hard or Expert. *New* above a puzzle makes another of the same kind in its place.
 - **Pencil**: write a digit in a cell. A moment after you lift, it is read, and the digit it was taken for shows small in the cell's corner (a red `?` if it could not be told). Write in the cell again to replace it. Scribble over a cell to clear it. A touch of the tip picks a cell.
 - **Finger, mouse, keyboard**: pick a cell, then a digit on the pad (or type it; arrows move, Backspace clears, Ctrl/Cmd+Z undoes). A finger never writes, so a resting hand does nothing.
+- **The pen** is Foolscap's fountain pen (its shaper and painter, unchanged), set for small digits: pressure 3, thinnest 40%, width smoothing 30%, motion smoothing 2, smooth without trailing, a medium tail. Its size (0.9 mm) and ink (navy) are settings.
+- **Full screen**: the arrows beside *New*, or the command *Full screen on or off*. The app's tabs, bars and sidebars go; the arrows, Escape or leaving the puzzle bring them back.
 - **Check** marks what is wrong so far and stays quiet otherwise. *Mark mistakes as I go* in the settings does it at once.
 - **Continue the last unfinished puzzle** (command): for picking up on another device.
 - A misread digit: tap the cell and use the pad.
@@ -46,6 +48,6 @@ npm run harness    bundle dev/harness.js: the game in a bare page, no Obsidian
 node dev/check.mjs plays puzzles in headless Chrome with a made-up pencil (see its head)
 ```
 
-`src/sudoku` is the solver and the maker of puzzles, `src/model` the puzzle and its note, `src/ink` the reader, `src/view` the grid and the pad (plain DOM), `src/obsidian` and `src/main.ts` the only parts that know about Obsidian.
+`src/sudoku` is the solver and the maker of puzzles, `src/model` the puzzle and its note, `src/ink` the reader and the pen (`shaper.ts`, `painter.ts` and `pens.ts` are copies of Foolscap's: change them there first), `src/view` the grid and the pad (plain DOM), `src/obsidian` and `src/main.ts` the only parts that know about Obsidian.
 
 A release is a git tag equal to the version number; pushing it runs `.github/workflows/release.yml`.

@@ -94,6 +94,15 @@ export default class SudokuPlugin extends Plugin {
 		for (const level of DIFFICULTIES) {
 			this.addCommand({ id: `new-${level}`, name: `New ${level} puzzle`, callback: () => void this.create(level) });
 		}
+		this.addCommand({
+			id: 'full-screen',
+			name: 'Full screen on or off',
+			checkCallback: (checking) => {
+				if (!this.app.workspace.getActiveViewOfType(SudokuView)) return false;
+				if (!checking) this.setFull(!this.full);
+				return true;
+			},
+		});
 		this.addCommand({ id: 'continue', name: 'Continue the last unfinished puzzle', callback: () => void this.continueLast() });
 
 		this.registerEvent(
@@ -103,10 +112,28 @@ export default class SudokuPlugin extends Plugin {
 			}),
 		);
 
+		this.registerEvent(
+			this.app.workspace.on('active-leaf-change', (leaf) => {
+				// Full screen hides the app's tabs and title bar; anything but a puzzle needs them back.
+				if (this.full && !(leaf?.view instanceof SudokuView)) this.setFull(false);
+			}),
+		);
+
 		this.addSettingTab(new SudokuSettingTab(this.app, this));
 	}
 
+	full = false;
+
+	/** The puzzle alone on the screen: the app's tabs, bars and sidebars are hidden (styles.css, `sudoku-full`). */
+	setFull(on: boolean): void {
+		if (on === this.full) return;
+		this.full = on;
+		activeDocument.body.classList.toggle('sudoku-full', on);
+		this.eachView((v) => v.restyle());
+	}
+
 	onunload(): void {
+		activeDocument.body.classList.remove('sudoku-full');
 		// A puzzle left open would be a dead tab once this view type is gone: hand it back as Markdown.
 		this.eachView((v) => {
 			if (v.file) void v.leaf.setViewState({ type: 'markdown', state: { file: v.file.path } });
@@ -120,7 +147,7 @@ export default class SudokuPlugin extends Plugin {
 
 	boardOptions(): BoardOptions {
 		const s = this.settings;
-		return { readOnly: false, keepInk: s.keepInk, showRead: s.showRead, markMistakes: s.markMistakes };
+		return { readOnly: false, keepInk: s.keepInk, showRead: s.showRead, markMistakes: s.markMistakes, penSize: s.penSize, ink: s.ink };
 	}
 
 	private eachView(visit: (view: SudokuView) => void): void {

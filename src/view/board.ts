@@ -8,7 +8,10 @@
 // later replaces what was there; a scribble clears it. A finger never writes: it picks a
 // cell, for the number pad.
 
+import { strokePath } from '../ink/painter';
+import { PENS, type PenTuning } from '../ink/pens';
 import { isScribble, readDigit } from '../ink/recognize';
+import { Q, Shaper } from '../ink/shaper';
 import { isSolved, STRIDE, valueAt, type Ink, type Puzzle } from '../model/puzzle';
 import { BOX, COL, ROW } from '../sudoku/solver';
 
@@ -21,6 +24,10 @@ export interface BoardOptions {
 	showRead: boolean;
 	/** Colour a wrong digit as soon as it is entered */
 	markMistakes: boolean;
+	/** Tip size of the pen, mm, on a tablet's grid */
+	penSize: number;
+	/** The ink, by Foolscap's name for it (ink/colors.ts) */
+	ink: string;
 }
 
 export interface BoardEvents {
@@ -38,6 +45,19 @@ const SAME_DIGIT = 1500;
 /** Touches this soon after the pencil are the hand that holds it, ms */
 const PALM_QUIET = 500;
 
+// The pen is Foolscap's fountain pen (ink/shaper.ts, painter.ts and pens.ts are its own,
+// unchanged), set the way its owner keeps a pen for sudoku: pressure 3, thinnest 40%,
+// width smoothing 30%, motion smoothing 2, smooth without trailing, a medium tail.
+const PEN = PENS.fountain;
+const TUNING: PenTuning = { pressure: 3, minWidth: 0.4, widthSmoothing: 0.3, motionSmoothing: 2 };
+const TAIL_WAIT = 0.7;
+/** Css px to a millimetre of glass on an iPad. Elsewhere it is near enough. */
+const PX_PER_MM = 5.2;
+/** The cell, css px, at which the pen is the size it says. On a larger or smaller grid it grows or shrinks with the cell. */
+const USUAL_CELL = 58;
+/** Longest gap between placements of the nib when a stroke is drawn, css px */
+const NIB_STEP = 0.75;
+
 interface Step {
 	cell: number;
 	entry: number;
@@ -46,11 +66,14 @@ interface Step {
 
 interface Live {
 	id: number;
-	/** x, y, pressure: px from the grid's top left, pressure 0 to 1 */
-	pts: number[];
+	shaper: Shaper;
 	started: number;
 	left: number;
 	top: number;
+	/** How far the tip has been from where it landed, css px */
+	strayed: number;
+	x0: number;
+	y0: number;
 }
 
 export class Board {
@@ -63,6 +86,10 @@ export class Board {
 	private readonly digitEls: HTMLElement[] = [];
 	private readonly readEls: HTMLElement[] = [];
 	private readonly canvas: HTMLCanvasElement;
+	/** The stroke being written, over the ink already there */
+	private readonly liveCanvas: HTMLCanvasElement;
+	/** Each stored stroke's outline at the size last drawn */
+	private readonly paths = new WeakMap<number[], { cell: number; path: Path2D }>();
 	private readonly inkProbe: HTMLElement;
 	private readonly wrongProbe: HTMLElement;
 	private readonly observer: ResizeObserver | null = null;
@@ -105,11 +132,13 @@ export class Board {
 		}
 		this.canvas = doc.createElement('canvas');
 		this.canvas.className = 'sudoku-ink';
+		this.liveCanvas = doc.createElement('canvas');
+		this.liveCanvas.className = 'sudoku-ink';
 		this.inkProbe = doc.createElement('span');
 		this.inkProbe.className = 'sudoku-probe sudoku-probe-ink';
 		this.wrongProbe = doc.createElement('span');
 		this.wrongProbe.className = 'sudoku-probe sudoku-probe-wrong';
-		this.el.append(this.canvas, this.inkProbe, this.wrongProbe);
+		this.el.append(this.canvas, this.liveCanvas, this.inkProbe, this.wrongProbe);
 		parent.append(this.el);
 
 		if (options.readOnly) this.el.classList.add('is-picture');
@@ -177,9 +206,10 @@ export class Board {
 		this.el.style.setProperty('--sudoku-cell', `${size / 9}px`);
 		const ratio = this.win.devicePixelRatio || 1;
 		const px = Math.round(size * ratio);
-		if (this.canvas.width !== px) {
-			this.canvas.width = px;
-			this.canvas.height = px;
+		for (const canvas of [this.canvas, this.liveCanvas]) {
+			if (canvas.width === px) continue;
+			canvas.width = px;
+			canvas.height = px;
 		}
 		this.drawInk();
 	}
@@ -212,87 +242,51 @@ export class Board {
 		this.drawInk();
 	}
 
-	private width(pressure: number): number {
-		return (this.size / 9) * 0.05 * (0.5 + Math.min(1, Math.max(0, pressure)));
-	}
-
-	/** Part of a stroke: the points from `from` on, joined smoothly to what came before. Points are x, y, pressure in css px. */
-	private drawStroke(ctx: CanvasRenderingContext2D, pts: number[], from: number, whole: boolean): void {
-		const n = pts.length / 3;
-		if (!n) return;
-		const x = (i: number): number => pts[i * 3] as number;
-		const y = (i: number): number => pts[i * 3 + 1] as number;
-		const w = (i: number): number => this.width(pts[i * 3 + 2] as number);
-		if (n === 1) {
-			ctx.beginPath();
-			ctx.arc(x(0), y(0), w(0) / 2, 0, Math.PI * 2);
-			ctx.fill();
-			return;
-		}
-		for (let i = Math.max(1, from); i < n; i++) {
-			const startX = i === 1 ? x(0) : (x(i - 2) + x(i - 1)) / 2;
-			const startY = i === 1 ? y(0) : (y(i - 2) + y(i - 1)) / 2;
-			const midX = (x(i - 1) + x(i)) / 2;
-			const midY = (y(i - 1) + y(i)) / 2;
-			ctx.beginPath();
-			ctx.moveTo(startX, startY);
-			ctx.quadraticCurveTo(x(i - 1), y(i - 1), midX, midY);
-			ctx.lineWidth = w(i - 1);
-			ctx.stroke();
-		}
-		if (whole) {
-			ctx.beginPath();
-			ctx.moveTo((x(n - 2) + x(n - 1)) / 2, (y(n - 2) + y(n - 1)) / 2);
-			ctx.lineTo(x(n - 1), y(n - 1));
-			ctx.lineWidth = w(n - 1);
-			ctx.stroke();
-		}
-	}
-
-	private pen(color: string): CanvasRenderingContext2D | null {
-		const ctx = this.canvas.getContext('2d');
-		if (!ctx) return null;
-		const ratio = this.canvas.width / (this.size || 1);
+	private pen(canvas: HTMLCanvasElement, color: string): CanvasRenderingContext2D | null {
+		const ctx = canvas.getContext('2d');
+		if (!ctx || !this.size) return null;
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.clearRect(0, 0, canvas.width, canvas.height);
+		const ratio = canvas.width / this.size;
 		ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-		ctx.lineCap = 'round';
-		ctx.lineJoin = 'round';
-		ctx.strokeStyle = color;
 		ctx.fillStyle = color;
 		return ctx;
 	}
 
 	private drawInk(): void {
+		this.el.dataset.ink = this.options.ink;
 		if (!this.size) return;
 		this.inkColor = this.win.getComputedStyle(this.inkProbe).color || this.inkColor;
 		this.wrongColor = this.win.getComputedStyle(this.wrongProbe).color || this.wrongColor;
-		const ctx = this.pen(this.inkColor);
+		const ctx = this.pen(this.canvas, this.inkColor);
 		if (!ctx) return;
-		ctx.save();
-		ctx.setTransform(1, 0, 0, 1, 0, 0);
-		ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-		ctx.restore();
 		const cell = this.size / 9;
 		for (const [key, ink] of Object.entries(this.puzzle.ink)) {
 			const i = Number(key);
 			if (this.puzzle.given[i]) continue;
-			const color = this.isWrong(i) ? this.wrongColor : this.inkColor;
-			ctx.strokeStyle = color;
-			ctx.fillStyle = color;
-			const left = (COL[i] as number) * cell;
-			const top = (ROW[i] as number) * cell;
+			ctx.fillStyle = this.isWrong(i) ? this.wrongColor : this.inkColor;
+			ctx.save();
+			ctx.translate((COL[i] as number) * cell, (ROW[i] as number) * cell);
 			for (const stroke of ink) {
-				const pts: number[] = [];
-				for (let k = 0; k + 2 < stroke.length; k += STRIDE) {
-					pts.push(left + ((stroke[k] as number) / 1000) * cell, top + ((stroke[k + 1] as number) / 1000) * cell, (stroke[k + 2] as number) / 99);
+				let kept = this.paths.get(stroke);
+				if (!kept || kept.cell !== cell) {
+					kept = { cell, path: strokePath(stroke, PEN, NIB_STEP, cell / 1000) };
+					this.paths.set(stroke, kept);
 				}
-				this.drawStroke(ctx, pts, 0, true);
+				ctx.fill(kept.path);
 			}
+			ctx.restore();
 		}
-		if (this.live) {
-			ctx.strokeStyle = this.inkColor;
-			ctx.fillStyle = this.inkColor;
-			this.drawStroke(ctx, this.live.pts, 0, false);
-		}
+		this.drawLive();
+	}
+
+	/** The stroke being written: what the pen has settled, and the tail still settling behind the tip. */
+	private drawLive(): void {
+		const ctx = this.pen(this.liveCanvas, this.inkColor);
+		const live = this.live;
+		if (!ctx || !live) return;
+		const shaper = live.shaper;
+		ctx.fill(strokePath(shaper.tail.length ? shaper.out.concat(shaper.tail) : shaper.out, PEN, NIB_STEP, PX_PER_MM / Q));
 	}
 
 	// ---------------------------------------------------------------- pointers
@@ -328,7 +322,13 @@ export class Board {
 			const y = e.clientY - top;
 			// Starting on another cell: what was written in the last one is finished, so read it now.
 			if (this.waiting && this.waiting.cell !== this.cellAt(x, y)) this.readCell(this.waiting.cell);
-			this.live = { id: e.pointerId, pts: [x, y, e.pressure || 0.5], started: now, left, top };
+			// An iPad's web view rounds the pencil's positions to a device pixel; told so, the pen irons the steps out.
+			const ratio = this.win.devicePixelRatio || 1;
+			const rounded = ratio > 1 && Math.abs(e.clientX * ratio - Math.round(e.clientX * ratio)) < 2e-3 && Math.abs(e.clientY * ratio - Math.round(e.clientY * ratio)) < 2e-3;
+			const size = this.options.penSize * (this.size / 9 / USUAL_CELL);
+			const shaper = new Shaper(PEN, TUNING, size, true, { settle: true, grain: rounded ? 1 / ratio / PX_PER_MM : 0, wait: TAIL_WAIT });
+			this.live = { id: e.pointerId, shaper, started: now, left, top, strayed: 0, x0: x, y0: y };
+			this.feed(this.live, [e]);
 			return;
 		}
 		if (e.pointerType === 'touch') {
@@ -346,17 +346,19 @@ export class Board {
 		if (!live || e.pointerId !== live.id) return;
 		this.lastPen = this.win.performance.now();
 		const batch = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
-		const from = live.pts.length / 3;
-		for (const s of batch.length ? batch : [e]) {
+		this.feed(live, batch.length ? batch : [e]);
+	};
+
+	private feed(live: Live, samples: readonly PointerEvent[]): void {
+		for (const s of samples) {
 			const x = s.clientX - live.left;
 			const y = s.clientY - live.top;
-			const n = live.pts.length;
-			if (Math.hypot(x - (live.pts[n - 3] as number), y - (live.pts[n - 2] as number)) < 0.5) continue;
-			live.pts.push(x, y, s.pressure || 0.5);
+			live.strayed = Math.max(live.strayed, Math.hypot(x - live.x0, y - live.y0));
+			// Some browsers report a pressed pen at zero force for its first sample.
+			live.shaper.push(x / PX_PER_MM, y / PX_PER_MM, s.pressure > 0 ? s.pressure : 0.02, s.timeStamp);
 		}
-		const ctx = this.pen(this.inkColor);
-		if (ctx) this.drawStroke(ctx, live.pts, from, false);
-	};
+		this.drawLive();
+	}
 
 	private readonly onUp = (e: PointerEvent): void => {
 		const now = this.win.performance.now();
@@ -377,21 +379,25 @@ export class Board {
 	};
 
 	private finishStroke(live: Live, now: number): void {
-		const pts = live.pts;
+		live.shaper.finish();
+		this.drawLive();
+		// What the pen made of it: x, y and nib width, in hundredths of a millimetre.
+		const pts = live.shaper.out;
+		const px = PX_PER_MM / Q;
 		let minX = Infinity;
 		let minY = Infinity;
 		let maxX = -Infinity;
 		let maxY = -Infinity;
 		for (let k = 0; k < pts.length; k += 3) {
-			minX = Math.min(minX, pts[k] as number);
-			maxX = Math.max(maxX, pts[k] as number);
-			minY = Math.min(minY, pts[k + 1] as number);
-			maxY = Math.max(maxY, pts[k + 1] as number);
+			minX = Math.min(minX, (pts[k] as number) * px);
+			maxX = Math.max(maxX, (pts[k] as number) * px);
+			minY = Math.min(minY, (pts[k + 1] as number) * px);
+			maxY = Math.max(maxY, (pts[k + 1] as number) * px);
 		}
 		const cell = this.size / 9;
 		const at = this.cellAt((minX + maxX) / 2, (minY + maxY) / 2);
 		// A touch of the tip, not a stroke: the pencil picks a cell the way a finger does.
-		if (Math.max(maxX - minX, maxY - minY) < cell * 0.15 && now - live.started < 400) {
+		if (live.strayed < cell * 0.15 && now - live.started < 400) {
 			this.pick(at, true);
 			return;
 		}
@@ -403,17 +409,16 @@ export class Board {
 			this.clearCell(at);
 			return;
 		}
+		// Kept in thousandths of the cell, so it is the same writing on a grid of any size.
 		const left = (COL[at] as number) * cell;
 		const top = (ROW[at] as number) * cell;
 		const stroke: number[] = [];
-		const last = pts.length - 3;
-		for (let k = 0; k <= last; k += 3) {
-			const x = Math.round((((pts[k] as number) - left) / cell) * 1000);
-			const y = Math.round((((pts[k + 1] as number) - top) / cell) * 1000);
-			const n = stroke.length;
-			// Points closer than this to the one before add nothing that can be seen.
-			if (n && k < last && Math.hypot(x - (stroke[n - 3] as number), y - (stroke[n - 2] as number)) < 12) continue;
-			stroke.push(x, y, Math.round(Math.min(1, Math.max(0, pts[k + 2] as number)) * 99));
+		for (let k = 0; k + 2 < pts.length; k += 3) {
+			stroke.push(
+				Math.round((((pts[k] as number) * px - left) / cell) * 1000),
+				Math.round((((pts[k + 1] as number) * px - top) / cell) * 1000),
+				Math.max(1, Math.round((((pts[k + 2] as number) * px) / cell) * 1000)),
+			);
 		}
 		const more = this.lastInk.cell === at && live.started - this.lastInk.time < SAME_DIGIT && !!this.puzzle.ink[at];
 		if (!more) this.remember(at);

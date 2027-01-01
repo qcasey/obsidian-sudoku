@@ -21,7 +21,7 @@ import { parseGrid } from '../sudoku/solver';
 
 export const PROPERTY = 'sudoku';
 
-/** Numbers to a point of ink: x, y (thousandths of a cell, from its top left) and pressure (0 to 99). */
+/** Numbers to a point of ink: x, y and the width of the nib there, all in thousandths of a cell, from its top left. */
 export const STRIDE = 3;
 /** One cell's ink: its strokes, each a flat list of points */
 export type Ink = number[][];

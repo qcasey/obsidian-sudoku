@@ -15,7 +15,13 @@ export interface GameHost {
 	changed(): void;
 	/** The player asked for another puzzle */
 	another(): void;
+	/** The puzzle alone on the screen, without the app's tabs and bars. Absent where there are none to hide. */
+	full?: { on(): boolean; set(on: boolean): void };
 }
+
+/** Arrows out to the corners, and arrows in from them */
+const GROW = 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7';
+const SHRINK = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
 
 const MARGIN = 12;
 const TOP = 44;
@@ -31,6 +37,8 @@ export class Game {
 	private readonly status: HTMLElement;
 	private readonly checkButton: HTMLButtonElement;
 	private readonly newButton: HTMLButtonElement;
+	private readonly fullButton: HTMLButtonElement | null = null;
+	private readonly fullPath: SVGPathElement | null = null;
 	private readonly undoButton: HTMLButtonElement;
 	private readonly eraseButton: HTMLButtonElement;
 	private readonly digitButtons: HTMLButtonElement[] = [];
@@ -72,6 +80,15 @@ export class Game {
 		this.status = make('span', 'sudoku-status', top);
 		this.checkButton = button('sudoku-button', top, 'Check', () => this.check());
 		this.newButton = button('sudoku-button', top, 'New', () => this.host.another());
+		const full = host.full;
+		if (full) {
+			this.fullButton = button('sudoku-button sudoku-full-button', top, '', () => full.set(!full.on()));
+			const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+			svg.setAttribute('viewBox', '0 0 24 24');
+			this.fullPath = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+			svg.append(this.fullPath);
+			this.fullButton.append(svg);
+		}
 
 		this.board = new Board(column, puzzle, host.options(), {
 			changed: () => {
@@ -121,10 +138,11 @@ export class Game {
 		this.update();
 	}
 
-	/** Settings or the theme have changed. */
+	/** Settings, the theme or full screen have changed. */
 	restyle(): void {
 		this.board.options = this.host.options();
 		this.board.refresh();
+		this.update();
 	}
 
 	private layout(): void {
@@ -153,6 +171,11 @@ export class Game {
 		this.el.classList.toggle('is-solved', solved);
 		this.checkButton.hidden = solved;
 		this.newButton.classList.toggle('is-wanted', solved);
+		if (this.fullButton && this.host.full) {
+			const on = this.host.full.on();
+			this.fullButton.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen');
+			this.fullPath?.setAttribute('d', on ? SHRINK : GROW);
+		}
 		const sel = this.board.selected;
 		const open = !solved && sel !== null && !p.given[sel];
 		const left = remaining(p);
@@ -178,7 +201,10 @@ export class Game {
 		else if (e.key === 'ArrowRight') b.move(1, 0);
 		else if (e.key === 'ArrowUp') b.move(0, -1);
 		else if (e.key === 'ArrowDown') b.move(0, 1);
-		else if (e.key === 'Escape') b.pick(null, false);
+		else if (e.key === 'Escape') {
+			if (b.selected === null && this.host.full?.on()) this.host.full.set(false);
+			else b.pick(null, false);
+		}
 		else return;
 		e.preventDefault();
 		e.stopPropagation();
