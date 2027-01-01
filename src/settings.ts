@@ -15,6 +15,8 @@ export interface SudokuSettings {
 	showRead: boolean;
 	/** Colour a wrong digit as soon as it is entered */
 	markMistakes: boolean;
+	/** The widest the grid is drawn, css px */
+	gridSize: number;
 	/** Tip size of the pen, mm */
 	penSize: number;
 	/** The ink: one of INKS */
@@ -23,6 +25,8 @@ export interface SudokuSettings {
 
 /** Foolscap's inks, by the names it keeps them under, and the theme's own accent colour. */
 export const INKS: Record<string, string> = { navy: 'Navy', ink: 'Black', blue: 'Blue', red: 'Red', green: 'Green', purple: 'Purple', gray: 'Gray', accent: 'Accent colour of the theme' };
+export const GRID_MIN = 300;
+export const GRID_MAX = 900;
 export const PEN_MIN = 0.35;
 export const PEN_MAX = 1.9;
 
@@ -40,6 +44,7 @@ export function normalizeSettings(raw: unknown): SudokuSettings {
 		keepInk: r.keepInk !== false,
 		showRead: r.showRead !== false,
 		markMistakes: r.markMistakes === true,
+		gridSize: typeof r.gridSize === 'number' && Number.isFinite(r.gridSize) ? Math.min(GRID_MAX, Math.max(GRID_MIN, Math.round(r.gridSize))) : 414,
 		penSize: typeof r.penSize === 'number' && Number.isFinite(r.penSize) ? Math.min(PEN_MAX, Math.max(PEN_MIN, r.penSize)) : 0.9,
 		ink: typeof r.ink === 'string' && r.ink in INKS ? r.ink : 'navy',
 	};
@@ -84,8 +89,22 @@ export class SudokuSettingTab extends PluginSettingTab {
 			});
 
 		new Setting(containerEl)
+			.setName('Grid size')
+			.setDesc('The widest the grid is drawn, in points, however much room there is. At 414 it is the size of a puzzle in a printed book. A phone is narrower than that and uses its whole width.')
+			.addSlider((sl) =>
+				sl
+					.setLimits(GRID_MIN, GRID_MAX, 18)
+					.setValue(s.gridSize)
+					.setDynamicTooltip()
+					.onChange((v) => {
+						s.gridSize = v;
+						save();
+					}),
+			);
+
+		new Setting(containerEl)
 			.setName('Pen size')
-			.setDesc('The fountain pen from Foolscap, set for small digits. Its tip in millimetres, as on a tablet held on its side; it grows and shrinks with the grid.')
+			.setDesc('The fountain pen from Foolscap, set for small digits. Its tip in millimetres, true on a grid of the size a new setup starts with; it grows and shrinks with the grid.')
 			.addSlider((sl) =>
 				sl
 					.setLimits(PEN_MIN, PEN_MAX, 0.05)

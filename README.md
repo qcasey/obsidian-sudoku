@@ -13,7 +13,7 @@ An Obsidian plugin: sudoku to write in by hand. On a tablet you write the digits
 - **Continue the last unfinished puzzle** (command): for picking up on another device.
 - A misread digit: tap the cell and use the pad.
 
-The pad stands beside the grid when there is room (a tablet on its side) and lies under it when there is not. The grid is in the middle either way.
+The grid is no wider than a puzzle in a printed book (414 points; *Grid size* in the settings). The pad stands beside the grid when there is room (a tablet on its side) and lies under it when there is not. The grid is in the middle either way.
 
 ## Puzzles
 

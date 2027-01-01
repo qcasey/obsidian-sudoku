@@ -15,6 +15,8 @@ export interface GameHost {
 	changed(): void;
 	/** The player asked for another puzzle */
 	another(): void;
+	/** The widest the grid may be, css px, however much room there is */
+	biggest(): number;
 	/** The puzzle alone on the screen, without the app's tabs and bars. Absent where there are none to hide. */
 	full?: { on(): boolean; set(on: boolean): void };
 }
@@ -25,7 +27,6 @@ const SHRINK = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
 
 const MARGIN = 12;
 const TOP = 44;
-const BIGGEST = 900;
 /** Room the pad takes when it stands beside the grid, and when it lies under it */
 const PAD_BESIDE = 190;
 const PAD_UNDER = 124;
@@ -142,6 +143,7 @@ export class Game {
 	restyle(): void {
 		this.board.options = this.host.options();
 		this.board.refresh();
+		this.layout();
 		this.update();
 	}
 
@@ -149,9 +151,10 @@ export class Game {
 		const w = this.el.clientWidth;
 		const h = this.el.clientHeight;
 		if (!w || !h) return;
-		const tall = Math.min(h - TOP - MARGIN * 2, BIGGEST);
+		const biggest = this.host.biggest();
+		const tall = Math.min(h - TOP - MARGIN * 2, biggest);
 		const beside = (w - tall) / 2 >= PAD_BESIDE + MARGIN;
-		const size = beside ? tall : Math.min(w - MARGIN * 2, h - TOP - PAD_UNDER - MARGIN * 2, BIGGEST);
+		const size = beside ? tall : Math.min(w - MARGIN * 2, h - TOP - PAD_UNDER - MARGIN * 2, biggest);
 		// A whole number of pixels to a cell, so the lines of the grid fall on pixels.
 		this.el.style.setProperty('--sudoku-size', `${Math.max(20, Math.floor(size / 9)) * 9}px`);
 		this.el.classList.toggle('is-beside', beside);

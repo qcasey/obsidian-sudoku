@@ -39,6 +39,7 @@ if (query.get('embed')) {
 			saved.text = game ? blockText(game.puzzle) : '';
 		},
 		another: () => game?.setPuzzle(fresh()),
+		biggest: () => Number(query.get('size')) || 414,
 		full: {
 			on: () => document.body.classList.contains('sudoku-full'),
 			set: (on) => {

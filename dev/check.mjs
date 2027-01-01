@@ -178,7 +178,7 @@ function pickClear(digit, n) {
 // ---------------------------------------------------------------- a tablet upright, dark: scribble, replace, undo, palm
 
 {
-	const page = await open('?level=hard&dark=1', { width: 834, height: 1194 }, 2);
+	const page = await open('?level=hard&dark=1&size=900', { width: 834, height: 1194 }, 2);
 	const start = await page.evaluate(() => window.state());
 	const empty = start.given.map((d, i) => (d ? -1 : i)).filter((i) => i >= 0);
 	const beside = await page.evaluate(() => document.querySelector('.sudoku-game').classList.contains('is-beside'));
