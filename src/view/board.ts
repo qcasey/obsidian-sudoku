@@ -24,10 +24,8 @@ export interface BoardOptions {
 	showRead: boolean;
 	/** Colour a wrong digit as soon as it is entered */
 	markMistakes: boolean;
-	/** Tint every cell holding the same digit as the picked one */
-	showSame: boolean;
-	/** Shade the picked cell's row, column and box */
-	showPeers: boolean;
+	/** A puzzle as still as one on paper: nothing is shaded or tinted, and writing in a cell leaves no mark round it */
+	still: boolean;
 	/** Tip size of the pen, mm, on a tablet's grid */
 	penSize: number;
 	/** The ink, by Foolscap's name for it (ink/colors.ts) */
@@ -83,6 +81,8 @@ interface Live {
 export class Board {
 	readonly el: HTMLElement;
 	selected: number | null = null;
+	/** Was the picked cell picked by writing in it, rather than by a tap or a key? A still puzzle then shows nothing round it. */
+	private written = false;
 	/** When the pencil last touched, by the page's clock */
 	lastPen = -Infinity;
 
@@ -226,6 +226,7 @@ export class Board {
 	refresh(): void {
 		const p = this.puzzle;
 		const sel = this.selected;
+		const still = this.options.still;
 		const same = sel === null ? 0 : valueAt(p, sel);
 		for (let i = 0; i < 81; i++) {
 			const cell = this.cells[i] as HTMLElement;
@@ -236,9 +237,9 @@ export class Board {
 			(this.digitEls[i] as HTMLElement).textContent = given ? String(given) : inked || !entry ? '' : String(entry);
 			(this.readEls[i] as HTMLElement).textContent = inked && this.options.showRead ? (entry ? String(entry) : unread ? '?' : '') : '';
 			cell.classList.toggle('is-given', !!given);
-			cell.classList.toggle('is-selected', sel === i);
-			cell.classList.toggle('is-peer', this.options.showPeers && sel !== null && sel !== i && (ROW[sel] === ROW[i] || COL[sel] === COL[i] || BOX[sel] === BOX[i]));
-			cell.classList.toggle('is-same', this.options.showSame && same !== 0 && sel !== i && (given || entry) === same);
+			cell.classList.toggle('is-selected', sel === i && !(still && this.written));
+			cell.classList.toggle('is-peer', !still && sel !== null && sel !== i && (ROW[sel] === ROW[i] || COL[sel] === COL[i] || BOX[sel] === BOX[i]));
+			cell.classList.toggle('is-same', !still && same !== 0 && sel !== i && (given || entry) === same);
 			cell.classList.toggle('is-wrong', !given && this.isWrong(i));
 			cell.classList.toggle('is-unread', unread);
 		}
@@ -411,6 +412,7 @@ export class Board {
 		}
 		if (isScribble(pts, 3)) {
 			this.selected = at;
+			this.written = true;
 			this.clearCell(at);
 			this.events?.selected();
 			return;
@@ -436,6 +438,7 @@ export class Board {
 		this.waiting = { cell: at, timer: this.win.setTimeout(() => this.readCell(at), READ_WAIT) };
 		// The cell written in is the cell picked: the pad is then ready to put right a digit that was misread.
 		this.selected = at;
+		this.written = true;
 		this.refresh();
 		this.events?.selected();
 	}
@@ -487,7 +490,8 @@ export class Board {
 
 	pick(cell: number | null, toggle: boolean): void {
 		if (this.locked) return;
-		this.selected = cell !== null && toggle && this.selected === cell ? null : cell;
+		this.selected = cell !== null && toggle && this.selected === cell && !(this.options.still && this.written) ? null : cell;
+		this.written = false;
 		this.refresh();
 		this.events?.selected();
 	}

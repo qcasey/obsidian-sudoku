@@ -15,10 +15,8 @@ export interface SudokuSettings {
 	showRead: boolean;
 	/** Colour a wrong digit as soon as it is entered */
 	markMistakes: boolean;
-	/** Tint every cell holding the same digit as the picked one */
-	showSame: boolean;
-	/** Shade the picked cell's row, column and box */
-	showPeers: boolean;
+	/** Nothing is shaded or tinted, and writing in a cell leaves no mark round it */
+	still: boolean;
 	/** The widest the grid is drawn, css px */
 	gridSize: number;
 	/** Tip size of the pen, mm */
@@ -42,14 +40,15 @@ export function cleanFolder(value: string): string {
 
 export function normalizeSettings(raw: unknown): SudokuSettings {
 	const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<SudokuSettings>;
+	const old = r as { showSame?: unknown; showPeers?: unknown };
 	return {
 		folder: typeof r.folder === 'string' ? cleanFolder(r.folder) : DEFAULT_FOLDER,
 		difficulty: isDifficulty(r.difficulty) ? r.difficulty : 'medium',
 		keepInk: r.keepInk !== false,
 		showRead: r.showRead !== false,
 		markMistakes: r.markMistakes === true,
-		showSame: r.showSame !== false,
-		showPeers: r.showPeers !== false,
+		// 0.4.2 had two switches for this; both off is what it now means.
+		still: typeof r.still === 'boolean' ? r.still : old.showSame === false && old.showPeers === false,
 		gridSize: typeof r.gridSize === 'number' && Number.isFinite(r.gridSize) ? Math.min(GRID_MAX, Math.max(GRID_MIN, Math.round(r.gridSize))) : 468,
 		penSize: typeof r.penSize === 'number' && Number.isFinite(r.penSize) ? Math.min(PEN_MAX, Math.max(PEN_MIN, r.penSize)) : 0.9,
 		ink: typeof r.ink === 'string' && r.ink in INKS ? r.ink : 'navy',
@@ -154,21 +153,11 @@ export class SudokuSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName('Highlight the same digit')
-			.setDesc('With a cell picked, every other cell holding its digit is tinted. Turned off, the puzzle stays as still as one on paper.')
+			.setName('Still puzzle')
+			.setDesc('Nothing on the grid changes but what you write: no shading of the row, column and box, no tint on matching digits, and no ring round a cell you have written in. A cell you tap still gets its ring, so you can see where the number pad will put a digit.')
 			.addToggle((t) =>
-				t.setValue(s.showSame).onChange((v) => {
-					s.showSame = v;
-					save();
-				}),
-			);
-
-		new Setting(containerEl)
-			.setName('Shade the row, column and box')
-			.setDesc('Those of the picked cell. Turned off, only the ring round the cell shows which is picked.')
-			.addToggle((t) =>
-				t.setValue(s.showPeers).onChange((v) => {
-					s.showPeers = v;
+				t.setValue(s.still).onChange((v) => {
+					s.still = v;
 					save();
 				}),
 			);

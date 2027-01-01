@@ -16,7 +16,7 @@ const query = new URLSearchParams(location.search);
 if (query.get('dark')) document.body.classList.add('theme-dark');
 const asked = query.get('level');
 const level: Difficulty = isDifficulty(asked) ? asked : 'medium';
-const options: BoardOptions = { readOnly: false, keepInk: !query.get('type'), showRead: true, markMistakes: !!query.get('marks'), showSame: !query.get('still'), showPeers: !query.get('still'), penSize: 0.9, ink: query.get('ink') ?? 'navy' };
+const options: BoardOptions = { readOnly: false, keepInk: !query.get('type'), showRead: true, markMistakes: !!query.get('marks'), still: !!query.get('still'), penSize: 0.9, ink: query.get('ink') ?? 'navy' };
 
 function fresh(): Puzzle {
 	const made = generate(level);

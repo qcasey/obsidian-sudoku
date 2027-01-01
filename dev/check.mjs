@@ -298,6 +298,27 @@ function pickClear(digit, n) {
 	await page.close();
 }
 
+// ---------------------------------------------------------------- a still puzzle: nothing lights up
+
+{
+	const page = await open('?level=easy&still=1', { width: 1194, height: 834 }, 2);
+	const start = await page.evaluate(() => window.state());
+	const cell = start.given.indexOf(0);
+	const box = await page.evaluate((c) => window.cellBox(c), cell);
+	await page.evaluate((s) => window.penWrite(s), handwriting(pickClear(start.solution[cell], 1), box, 1));
+	await page.waitForTimeout(900);
+	assert.equal((await page.evaluate(() => window.state())).selected, cell);
+	assert.equal(await page.locator('.sudoku-cell.is-selected, .sudoku-cell.is-peer, .sudoku-cell.is-same').count(), 0, 'written in, a still puzzle shows nothing');
+	await page.locator('.sudoku-acts .sudoku-button', { hasText: 'Erase' }).click();
+	assert.equal((await page.evaluate(() => window.state())).entry[cell], 0, 'the pad still works on the cell written in');
+	await page.waitForTimeout(600);
+	await page.evaluate(([x, y]) => window.tap('touch', x, y), [box.x + box.w / 2, box.y + box.h / 2]);
+	assert.equal(await page.locator('.sudoku-cell.is-selected').count(), 1, 'tapped, the cell gets its ring');
+	assert.equal(await page.locator('.sudoku-cell.is-peer, .sudoku-cell.is-same').count(), 0);
+	console.log('still puzzle: no marks after writing, a ring only on a tapped cell');
+	await page.close();
+}
+
 // ---------------------------------------------------------------- the picture another note shows
 
 {

@@ -10,7 +10,7 @@ An Obsidian plugin: sudoku to write in by hand. On a tablet you write the digits
 - **The pen** is Foolscap's fountain pen (its shaper and painter, unchanged), set for small digits: pressure 3, thinnest 40%, width smoothing 30%, motion smoothing 2, smooth without trailing, a medium tail. Its size (0.9 mm) and ink (navy) are settings.
 - **Full screen**: the arrows beside *New*, or the command *Full screen on or off*. The app's tabs, bars and sidebars go; the arrows, Escape or leaving the puzzle bring them back.
 - **Moving the puzzle**: hold a finger still on it for a moment, then drag. Grid and pad go together and stay in the view; let go near the middle and it centres again. Where you leave it is remembered on that device.
-- **Highlights**: the picked cell's row, column and box are shaded and cells with the same digit tinted. Each can be turned off in the settings, for a puzzle as still as one on paper.
+- **Highlights**: the picked cell's row, column and box are shaded and cells with the same digit tinted. *Still puzzle* in the settings turns all of it off, and the ring round a cell you have written in too: only a cell you tap shows a ring, for the pad.
 - **Check** marks what is wrong so far and stays quiet otherwise. *Mark mistakes as I go* in the settings does it at once.
 - **Continue the last unfinished puzzle** (command): for picking up on another device.
 - A misread digit: tap the cell and use the pad.
