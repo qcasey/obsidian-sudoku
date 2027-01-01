@@ -127,7 +127,7 @@ export class SudokuSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName('Appearance')
-			.setDesc('Plain follows your theme. Paper is a page from a puzzle book: warm paper with a grain, printed digits, and a grid whose lines waver a little. Paper stays light in a dark theme.')
+			.setDesc('Plain follows your theme. Paper is a page from a puzzle book: warm paper with a grain, printed digits, and a grid whose lines waver a little. In a dark theme the page turns dark, with pale print.')
 			.addDropdown((d) => {
 				for (const [id, name] of Object.entries(LOOKS)) d.addOption(id, name);
 				d.setValue(s.look).onChange((v) => {

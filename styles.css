@@ -235,15 +235,15 @@ body.sudoku-full .titlebar {
 .sudoku-board[data-ink='green'] { --sudoku-ink: #1c7448; }
 .sudoku-board[data-ink='purple'] { --sudoku-ink: #643a9c; }
 .sudoku-board[data-ink='gray'] { --sudoku-ink: #70706c; }
-.theme-dark .sudoku-board:not([data-look='paper']) { --sudoku-ink: #aeb8ff; }
-.theme-dark .sudoku-board:not([data-look='paper'])[data-ink='ink'] { --sudoku-ink: #f1f1ee; }
-.theme-dark .sudoku-board:not([data-look='paper'])[data-ink='blue'] { --sudoku-ink: #6ea8ff; }
-.theme-dark .sudoku-board:not([data-look='paper'])[data-ink='red'] { --sudoku-ink: #ff7a68; }
-.theme-dark .sudoku-board:not([data-look='paper'])[data-ink='green'] { --sudoku-ink: #62d49b; }
-.theme-dark .sudoku-board:not([data-look='paper'])[data-ink='purple'] { --sudoku-ink: #c4a0ff; }
-.theme-dark .sudoku-board:not([data-look='paper'])[data-ink='gray'] { --sudoku-ink: #96968f; }
+.theme-dark .sudoku-board { --sudoku-ink: #aeb8ff; }
+.theme-dark .sudoku-board[data-ink='ink'] { --sudoku-ink: #f1f1ee; }
+.theme-dark .sudoku-board[data-ink='blue'] { --sudoku-ink: #6ea8ff; }
+.theme-dark .sudoku-board[data-ink='red'] { --sudoku-ink: #ff7a68; }
+.theme-dark .sudoku-board[data-ink='green'] { --sudoku-ink: #62d49b; }
+.theme-dark .sudoku-board[data-ink='purple'] { --sudoku-ink: #c4a0ff; }
+.theme-dark .sudoku-board[data-ink='gray'] { --sudoku-ink: #96968f; }
 .sudoku-board[data-ink='accent'],
-.theme-dark .sudoku-board:not([data-look='paper'])[data-ink='accent'] { --sudoku-ink: var(--text-accent); }
+.theme-dark .sudoku-board[data-ink='accent'] { --sudoku-ink: var(--text-accent); }
 
 .sudoku-cell.is-wrong {
 	color: var(--text-error);
@@ -391,41 +391,28 @@ body.sudoku-full .titlebar {
 
 /* ---------------------------------------------------------------- the paper look */
 
-/* The grid and printed digits of the paper look (board.ts, printed). Empty, and so unseen, in the plain look. */
+/* The grid and printed digits of the paper look, a picture on a canvas (board.ts, printed). Its colours are the --sudoku-print ones below. */
 .sudoku-print {
 	position: absolute;
 	inset: 0;
 	width: 100%;
 	height: 100%;
-	overflow: visible;
 	pointer-events: none;
 	z-index: 1;
-	/* Kept as a layer of its own, so writing over it does not have it drawn again. */
-	transform: translateZ(0);
 }
 
-.sudoku-print-thin,
-.sudoku-print-thick,
-.sudoku-print-edge {
-	fill: none;
-	stroke: #5b544d;
+.sudoku-print[hidden] {
+	display: none;
 }
 
-.sudoku-print-thin { stroke-width: 2.6; stroke: #7d756c; }
-.sudoku-print-thick { stroke-width: 7; }
-.sudoku-print-edge { stroke-width: 10; }
-
-.sudoku-print-digit {
-	font-family: Georgia, 'Times New Roman', Times, serif;
-	font-weight: 700;
-	font-size: 56px;
-	text-anchor: middle;
-	fill: #6f675f;
-}
-
-/* A page is light whatever the theme: the colours the plugin reads are set here to a page's own. */
+/* A page has colours of its own, light or dark with the theme: the ones the plugin reads are set here. */
 .sudoku-game[data-look='paper'],
 .sudoku-board[data-look='paper'] {
+	--sudoku-print-line: #5b544d;
+	--sudoku-print-thin: #7d756c;
+	--sudoku-print-digit: #6f675f;
+	--sudoku-wanted: #6f675f;
+	--sudoku-on-wanted: #f4f1ea;
 	--background-primary: #ebe7df;
 	--text-normal: #3f3a35;
 	--text-muted: #6f675f;
@@ -436,8 +423,28 @@ body.sudoku-full .titlebar {
 	--interactive-normal: #ded9cf;
 	--interactive-hover: #d3cdc1;
 	color: var(--text-normal);
-	background-color: #ebe7df;
+	background-color: var(--background-primary);
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.24 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.35 0 0 0 0 0.28 0.3 0 0 0 -0.09'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* In a dark theme the page is the same one with its colours turned over: pale print on near-black. */
+.theme-dark .sudoku-game[data-look='paper'],
+.theme-dark .sudoku-board[data-look='paper'] {
+	--sudoku-print-line: #b9b2a8;
+	--sudoku-print-thin: #978f85;
+	--sudoku-print-digit: #b4ada3;
+	--sudoku-wanted: #b4ada3;
+	--sudoku-on-wanted: #1b1713;
+	--background-primary: #191510;
+	--text-normal: #d6d0c6;
+	--text-muted: #a39c92;
+	--text-faint: #6f6960;
+	--text-error: #ff7a68;
+	--background-modifier-hover: rgba(240, 225, 200, 0.07);
+	--text-selection: rgba(150, 170, 255, 0.18);
+	--interactive-normal: #2a251f;
+	--interactive-hover: #342e27;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0 0.75 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.8 0 0 0 0 0.7 0 0 0 0 0.55 0.16 0 0 0 -0.05'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .sudoku-game[data-look='paper'] .sudoku-board {
@@ -464,8 +471,8 @@ body.sudoku-full .titlebar {
 }
 
 .sudoku-game[data-look='paper'] .sudoku-button.is-wanted {
-	background-color: #6f675f;
-	color: #f4f1ea;
+	background-color: var(--sudoku-wanted);
+	color: var(--sudoku-on-wanted);
 }
 
 /* ---------------------------------------------------------------- elsewhere */
