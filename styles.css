@@ -1,0 +1,308 @@
+/* Pencil Sudoku. Every class starts with `sudoku-`. Colours are the theme's own. */
+
+.sudoku-view {
+	padding: 0 !important;
+	overflow: hidden;
+}
+
+.sudoku-game {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	outline: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.sudoku-column {
+	display: flex;
+	flex-direction: column;
+	width: var(--sudoku-size);
+}
+
+.sudoku-top {
+	height: 44px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.sudoku-level {
+	font-weight: 600;
+	color: var(--text-muted);
+}
+
+.sudoku-status {
+	flex: 1;
+	text-align: center;
+	color: var(--text-muted);
+	font-size: 0.9em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.sudoku-game.is-solved .sudoku-status {
+	color: var(--text-accent);
+	font-weight: 600;
+}
+
+.sudoku-button {
+	touch-action: manipulation;
+}
+
+.sudoku-button[hidden] {
+	display: none;
+}
+
+.sudoku-button.is-idle {
+	opacity: 0.4;
+}
+
+.sudoku-button.is-wanted {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+/* ---------------------------------------------------------------- the grid */
+
+.sudoku-board {
+	--sudoku-ink: var(--text-accent);
+	--sudoku-line: var(--background-modifier-border-hover, var(--background-modifier-border));
+	--sudoku-line-strong: var(--text-muted);
+	position: relative;
+	width: var(--sudoku-size, 100%);
+	aspect-ratio: 1 / 1;
+	display: grid;
+	grid-template-columns: repeat(9, 1fr);
+	grid-template-rows: repeat(9, 1fr);
+	outline: 2px solid var(--sudoku-line-strong);
+	background-color: var(--background-primary);
+	/* The pencil writes here: nothing of the browser's own may follow it. */
+	touch-action: none;
+	cursor: pointer;
+}
+
+.sudoku-board.is-picture {
+	touch-action: auto;
+}
+
+.sudoku-cell {
+	--r: 1px;
+	--b: 1px;
+	--rc: var(--sudoku-line);
+	--bc: var(--sudoku-line);
+	--ring: 0 0 0 0 transparent;
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	min-height: 0;
+	/* The lines of the grid are shadows inside each cell, so every cell is exactly a ninth of the grid. */
+	box-shadow:
+		inset var(--ring),
+		inset calc(var(--r) * -1) 0 0 var(--rc),
+		inset 0 calc(var(--b) * -1) 0 var(--bc);
+	font-size: calc(var(--sudoku-cell, 36px) * 0.62);
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	color: var(--sudoku-ink);
+	pointer-events: none;
+}
+
+.sudoku-cell:nth-child(3n) {
+	--r: 2px;
+	--rc: var(--sudoku-line-strong);
+}
+
+.sudoku-cell:nth-child(9n) {
+	--r: 0px;
+}
+
+.sudoku-cell:nth-child(n + 19):nth-child(-n + 27),
+.sudoku-cell:nth-child(n + 46):nth-child(-n + 54) {
+	--b: 2px;
+	--bc: var(--sudoku-line-strong);
+}
+
+.sudoku-cell:nth-child(n + 73) {
+	--b: 0px;
+}
+
+.sudoku-cell.is-given {
+	color: var(--text-normal);
+}
+
+.sudoku-cell.is-peer {
+	background-color: var(--background-modifier-hover);
+}
+
+.sudoku-cell.is-same {
+	background-color: var(--text-selection);
+}
+
+.sudoku-cell.is-selected {
+	--ring: 0 0 0 3px var(--interactive-accent);
+	background-color: var(--text-selection);
+}
+
+.sudoku-cell.is-wrong {
+	color: var(--text-error);
+}
+
+/* What was read from the handwriting in a cell, small in its corner */
+.sudoku-read {
+	position: absolute;
+	top: 7%;
+	right: 10%;
+	font-size: calc(var(--sudoku-cell, 36px) * 0.2);
+	color: var(--text-faint);
+}
+
+.sudoku-cell.is-wrong .sudoku-read,
+.sudoku-cell.is-unread .sudoku-read {
+	color: var(--text-error);
+	font-weight: 600;
+}
+
+.sudoku-ink {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+/* Never seen: the canvas asks these what colour the ink is. */
+.sudoku-probe {
+	display: none;
+}
+
+.sudoku-probe-ink {
+	color: var(--sudoku-ink);
+}
+
+.sudoku-probe-wrong {
+	color: var(--text-error);
+}
+
+/* ---------------------------------------------------------------- the number pad */
+
+.sudoku-pad {
+	width: var(--sudoku-size);
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.sudoku-acts {
+	display: flex;
+	justify-content: center;
+	gap: 8px;
+	height: 36px;
+}
+
+.sudoku-acts .sudoku-button {
+	flex: 1;
+	max-width: 160px;
+	height: 36px;
+}
+
+.sudoku-keys {
+	display: grid;
+	grid-template-columns: repeat(9, 1fr);
+	gap: 4px;
+}
+
+.sudoku-game .sudoku-key {
+	height: 56px;
+	min-width: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	border: 0;
+	border-radius: 8px;
+	box-shadow: none;
+	background-color: var(--background-modifier-hover);
+	color: var(--text-accent);
+	font-size: 26px;
+	line-height: 1;
+	touch-action: manipulation;
+	cursor: pointer;
+}
+
+.sudoku-key-left {
+	height: 11px;
+	font-size: 11px;
+	color: var(--text-faint);
+}
+
+.sudoku-key.is-idle {
+	opacity: 0.55;
+}
+
+.sudoku-key.is-done {
+	opacity: 0.25;
+}
+
+.sudoku-game.is-solved .sudoku-pad {
+	visibility: hidden;
+}
+
+/* With room beside the grid, the pad stands to its right and the grid keeps the middle. */
+.sudoku-game.is-beside .sudoku-pad {
+	position: absolute;
+	left: calc(50% + var(--sudoku-size) / 2 + 20px);
+	top: 50%;
+	transform: translateY(-50%);
+	width: 168px;
+}
+
+.sudoku-game.is-beside .sudoku-keys {
+	grid-template-columns: repeat(3, 1fr);
+	gap: 6px;
+}
+
+/* ---------------------------------------------------------------- elsewhere */
+
+/* A puzzle shown in another note */
+.sudoku-embed {
+	width: 100%;
+	max-width: 360px;
+	margin: 0.5em auto;
+	padding: 2px;
+	cursor: pointer;
+}
+
+.sudoku-embed .sudoku-board {
+	pointer-events: none;
+}
+
+.sudoku-error {
+	max-width: 420px;
+	margin: 3em auto;
+	padding: 0 1em;
+	color: var(--text-muted);
+	text-align: center;
+}
+
+.sudoku-choices {
+	display: grid;
+	gap: 8px;
+}
+
+.sudoku-choices button {
+	height: 44px;
+	font-size: 1.05em;
+}
