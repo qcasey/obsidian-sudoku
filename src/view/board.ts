@@ -24,6 +24,10 @@ export interface BoardOptions {
 	showRead: boolean;
 	/** Colour a wrong digit as soon as it is entered */
 	markMistakes: boolean;
+	/** Tint every cell holding the same digit as the picked one */
+	showSame: boolean;
+	/** Shade the picked cell's row, column and box */
+	showPeers: boolean;
 	/** Tip size of the pen, mm, on a tablet's grid */
 	penSize: number;
 	/** The ink, by Foolscap's name for it (ink/colors.ts) */
@@ -233,8 +237,8 @@ export class Board {
 			(this.readEls[i] as HTMLElement).textContent = inked && this.options.showRead ? (entry ? String(entry) : unread ? '?' : '') : '';
 			cell.classList.toggle('is-given', !!given);
 			cell.classList.toggle('is-selected', sel === i);
-			cell.classList.toggle('is-peer', sel !== null && sel !== i && (ROW[sel] === ROW[i] || COL[sel] === COL[i] || BOX[sel] === BOX[i]));
-			cell.classList.toggle('is-same', same !== 0 && sel !== i && (given || entry) === same);
+			cell.classList.toggle('is-peer', this.options.showPeers && sel !== null && sel !== i && (ROW[sel] === ROW[i] || COL[sel] === COL[i] || BOX[sel] === BOX[i]));
+			cell.classList.toggle('is-same', this.options.showSame && same !== 0 && sel !== i && (given || entry) === same);
 			cell.classList.toggle('is-wrong', !given && this.isWrong(i));
 			cell.classList.toggle('is-unread', unread);
 		}

@@ -15,6 +15,10 @@ export interface SudokuSettings {
 	showRead: boolean;
 	/** Colour a wrong digit as soon as it is entered */
 	markMistakes: boolean;
+	/** Tint every cell holding the same digit as the picked one */
+	showSame: boolean;
+	/** Shade the picked cell's row, column and box */
+	showPeers: boolean;
 	/** The widest the grid is drawn, css px */
 	gridSize: number;
 	/** Tip size of the pen, mm */
@@ -44,6 +48,8 @@ export function normalizeSettings(raw: unknown): SudokuSettings {
 		keepInk: r.keepInk !== false,
 		showRead: r.showRead !== false,
 		markMistakes: r.markMistakes === true,
+		showSame: r.showSame !== false,
+		showPeers: r.showPeers !== false,
 		gridSize: typeof r.gridSize === 'number' && Number.isFinite(r.gridSize) ? Math.min(GRID_MAX, Math.max(GRID_MIN, Math.round(r.gridSize))) : 468,
 		penSize: typeof r.penSize === 'number' && Number.isFinite(r.penSize) ? Math.min(PEN_MAX, Math.max(PEN_MIN, r.penSize)) : 0.9,
 		ink: typeof r.ink === 'string' && r.ink in INKS ? r.ink : 'navy',
@@ -143,6 +149,26 @@ export class SudokuSettingTab extends PluginSettingTab {
 			.addToggle((t) =>
 				t.setValue(s.showRead).onChange((v) => {
 					s.showRead = v;
+					save();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName('Highlight the same digit')
+			.setDesc('With a cell picked, every other cell holding its digit is tinted. Turned off, the puzzle stays as still as one on paper.')
+			.addToggle((t) =>
+				t.setValue(s.showSame).onChange((v) => {
+					s.showSame = v;
+					save();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName('Shade the row, column and box')
+			.setDesc('Those of the picked cell. Turned off, only the ring round the cell shows which is picked.')
+			.addToggle((t) =>
+				t.setValue(s.showPeers).onChange((v) => {
+					s.showPeers = v;
 					save();
 				}),
 			);
