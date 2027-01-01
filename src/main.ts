@@ -126,6 +126,8 @@ export default class SudokuPlugin extends Plugin {
 	 * Where the puzzle has been moved to in its view, css px from the middle. Kept by the
 	 * app for this device alone: a phone and a tablet want it in different places.
 	 */
+	private padHidden: boolean | null = null;
+
 	place(): { x: number; y: number } {
 		const at = this.app.loadLocalStorage('pencil-sudoku-place') as { x?: unknown; y?: unknown } | null;
 		return { x: typeof at?.x === 'number' ? at.x : 0, y: typeof at?.y === 'number' ? at.y : 0 };
@@ -135,13 +137,18 @@ export default class SudokuPlugin extends Plugin {
 		this.app.saveLocalStorage('pencil-sudoku-place', at.x || at.y ? at : null);
 	}
 
-	/** Is the number pad shown beside the grid? Kept for this device alone, like the puzzle's place. */
+	/**
+	 * Is the number pad shown beside the grid? Kept for this device alone, like the puzzle's place.
+	 * The answer is held here and only backed by storage, and stored as a word: a stored `false` may not come back as it went in.
+	 */
 	padShown(): boolean {
-		return this.app.loadLocalStorage('pencil-sudoku-pad') !== false;
+		if (this.padHidden === null) this.padHidden = String(this.app.loadLocalStorage('pencil-sudoku-pad')).includes('hidden');
+		return !this.padHidden;
 	}
 
 	setPadShown(on: boolean): void {
-		this.app.saveLocalStorage('pencil-sudoku-pad', on ? null : false);
+		this.padHidden = !on;
+		this.app.saveLocalStorage('pencil-sudoku-pad', on ? null : 'hidden');
 	}
 
 	/** The grid was pinched to another size: the Grid size setting follows. */

@@ -130,6 +130,8 @@ function pickClear(digit, n) {
 	assert.equal(await page.locator('.sudoku-top button[aria-label="Undo"], .sudoku-top button[aria-label="Redo"], .sudoku-top button[aria-label="Erase"]').count(), 3);
 	const fitsTop = await page.evaluate(() => { const t = document.querySelector('.sudoku-top'); return t.scrollWidth <= t.clientWidth; });
 	assert.ok(fitsTop, 'the buttons above the grid fit its width');
+	const icons = await page.evaluate(() => [...document.querySelectorAll('.sudoku-top .sudoku-icon-button')].filter((b) => b.offsetWidth).map((b) => [b.offsetWidth, b.querySelector('svg').getBoundingClientRect().width]));
+	assert.ok(icons.length === 5 && icons.every(([w, s]) => w === 36 && s === 18), 'every icon button keeps its picture: ' + JSON.stringify(icons));
 	await page.locator('button[aria-label="Number pad"]').click();
 	assert.ok(!(await page.locator('.sudoku-pad').isVisible()), 'the pad is put away');
 	await page.screenshot({ path: SHOTS + '/tablet-padless.png' });

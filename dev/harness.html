@@ -6,6 +6,12 @@
 		<title>Pencil Sudoku harness</title>
 		<link rel="stylesheet" href="../styles.css" />
 		<style>
+			/* Obsidian on a tablet gives buttons wide padding and large text; the plugin's own rules must hold against it. */
+			body button:not(.x) {
+				padding: 8px 20px;
+				font-size: 16px;
+				height: 40px;
+			}
 			/* Stand-ins for the Obsidian theme variables the plugin's CSS reads. */
 			body {
 				--background-primary: #ffffff;

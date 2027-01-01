@@ -44,22 +44,30 @@
 	height: 44px;
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 6px;
+	/* On a small grid the buttons need more room than the grid is wide: the row then reaches past it evenly on both sides. */
+	align-self: center;
+	min-width: 100%;
+	width: max-content;
 }
 
 .sudoku-level {
+	flex: 1;
 	font-weight: 600;
 	color: var(--text-muted);
+	white-space: nowrap;
 }
 
+/* What Check found takes the level's place while it is there. */
 .sudoku-status {
 	flex: 1;
-	text-align: center;
 	color: var(--text-muted);
-	font-size: 0.9em;
 	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+}
+
+.sudoku-status:empty,
+.sudoku-status:not(:empty) + .sudoku-level {
+	display: none;
 }
 
 .sudoku-game.is-solved .sudoku-status {
@@ -67,11 +75,15 @@
 	font-weight: 600;
 }
 
-.sudoku-button {
+.sudoku-game .sudoku-button {
 	touch-action: manipulation;
+	/* Never squeezed: a squeezed button loses its picture first. */
+	flex: none;
+	height: 34px;
+	padding: 0 12px;
 }
 
-.sudoku-button[hidden] {
+.sudoku-game .sudoku-button[hidden] {
 	display: none;
 }
 
@@ -80,11 +92,15 @@
 }
 
 .sudoku-game .sudoku-icon-button {
-	padding: 0 8px;
-	min-width: 34px;
+	width: 36px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .sudoku-icon-button svg {
+	flex: none;
 	width: 18px;
 	height: 18px;
 	fill: none;
@@ -282,7 +298,7 @@ body.sudoku-full .titlebar {
 /* Undo, redo and erase. They sit above the grid when the pad stands beside it, and head the pad when it lies under. */
 .sudoku-acts {
 	display: flex;
-	gap: 8px;
+	gap: 6px;
 }
 
 .sudoku-pad .sudoku-acts {
@@ -297,7 +313,8 @@ body.sudoku-full .titlebar {
 }
 
 /* The button that puts the pad away is only there when the pad stands beside the grid. */
-.sudoku-pad-button {
+/* (as specific as the rule that lays an icon button out, and after it) */
+.sudoku-game .sudoku-pad-button {
 	display: none;
 }
 

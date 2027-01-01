@@ -135,8 +135,9 @@ export class Game {
 		};
 		const top = make('div', 'sudoku-top', column);
 		this.top = top;
-		this.level = make('span', 'sudoku-level', top);
+		// The status comes first so that, when it has something to say, the stylesheet can put the level away.
 		this.status = make('span', 'sudoku-status', top);
+		this.level = make('span', 'sudoku-level', top);
 		// Undo, redo and erase: above the grid beside Check when the pad stands beside the grid, with the pad when it lies under it (see layout).
 		this.acts = make('div', 'sudoku-acts', top);
 		this.undoButton = icon(this.acts, 'Undo', UNDO, () => this.board.undo()).el;
