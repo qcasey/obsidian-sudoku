@@ -418,6 +418,35 @@ body.sudoku-full .titlebar {
 	display: none;
 }
 
+/* The grain of the page and its faint uneven patches, for a light page and a dark one. */
+body {
+	--sudoku-paper-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.24 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.35 0 0 0 0 0.28 0.3 0 0 0 -0.09'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
+	--sudoku-paper-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0 0.75 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.8 0 0 0 0 0.7 0 0 0 0 0.55 0.16 0 0 0 -0.05'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Full screen in the paper look: the page reaches the edges of the screen, under the clock and battery too.
+   What lies between the screen and the puzzle is made clear, and the page is laid on the body behind it. */
+body.sudoku-full.sudoku-paper {
+	background-color: #ebe7df !important;
+	background-image: var(--sudoku-paper-light) !important;
+}
+
+body.sudoku-full.sudoku-paper.theme-dark {
+	background-color: #191510 !important;
+	background-image: var(--sudoku-paper-dark) !important;
+}
+
+body.sudoku-full.sudoku-paper .app-container,
+body.sudoku-full.sudoku-paper .horizontal-main-container,
+body.sudoku-full.sudoku-paper .workspace,
+body.sudoku-full.sudoku-paper .workspace-split.mod-root,
+body.sudoku-full.sudoku-paper .workspace-tabs,
+body.sudoku-full.sudoku-paper .workspace-tab-container,
+body.sudoku-full.sudoku-paper .workspace-leaf,
+body.sudoku-full.sudoku-paper .workspace-leaf-content[data-type='pencil-sudoku'] {
+	background: transparent !important;
+}
+
 /* A page has colours of its own, light or dark with the theme: the ones the plugin reads are set here. */
 .sudoku-game[data-look='paper'],
 .sudoku-board[data-look='paper'] {
@@ -437,7 +466,7 @@ body.sudoku-full .titlebar {
 	--interactive-hover: #d3cdc1;
 	color: var(--text-normal);
 	background-color: var(--background-primary);
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.24 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.35 0 0 0 0 0.28 0.3 0 0 0 -0.09'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
+	background-image: var(--sudoku-paper-light);
 }
 
 /* In a dark theme the page is the same one with its colours turned over: pale print on near-black. */
@@ -457,7 +486,7 @@ body.sudoku-full .titlebar {
 	--text-selection: rgba(150, 170, 255, 0.18);
 	--interactive-normal: #2a251f;
 	--interactive-hover: #342e27;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0 0.75 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.8 0 0 0 0 0.7 0 0 0 0 0.55 0.16 0 0 0 -0.05'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
+	background-image: var(--sudoku-paper-dark);
 }
 
 .sudoku-game[data-look='paper'] .sudoku-board {

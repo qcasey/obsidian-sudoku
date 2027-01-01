@@ -182,6 +182,7 @@ export default class SudokuPlugin extends Plugin {
 	onunload(): void {
 		activeDocument.body.classList.remove('sudoku-full');
 		activeDocument.body.classList.remove('sudoku-no-title');
+		activeDocument.body.classList.remove('sudoku-paper');
 		// A puzzle left open would be a dead tab once this view type is gone: hand it back as Markdown.
 		this.eachView((v) => {
 			if (v.file) void v.leaf.setViewState({ type: 'markdown', state: { file: v.file.path } });
@@ -191,6 +192,8 @@ export default class SudokuPlugin extends Plugin {
 	/** The bar above a puzzle with its name and the menu: there or not by the setting (styles.css, `sudoku-no-title`). */
 	private showTitleBar(): void {
 		activeDocument.body.classList.toggle('sudoku-no-title', !this.settings.titleBar);
+		// Full screen in the paper look colours the whole screen as the page (styles.css).
+		activeDocument.body.classList.toggle('sudoku-paper', this.settings.look === 'paper');
 	}
 
 	async saveSettings(): Promise<void> {

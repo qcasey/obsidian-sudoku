@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-sudoku",
-	"version": "0.7.1",
+	"version": "0.7.2",
 	"description": "Obsidian plugin: sudoku to write in with a pencil, each puzzle a note.",
 	"main": "main.js",
 	"type": "module",
