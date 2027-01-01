@@ -36,6 +36,8 @@ const ERASER = 'm7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.
 const PAD = 'M4 4h3v3H4zM10.5 4h3v3h-3zM17 4h3v3h-3zM4 10.5h3v3H4zM10.5 10.5h3v3h-3zM17 10.5h3v3h-3zM4 17h3v3H4zM10.5 17h3v3h-3zM17 17h3v3h-3z';
 const SHRINK = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
 
+/** How long "Nothing wrong so far" stays up, ms */
+const NOTE_STAYS = 3000;
 const MARGIN = 12;
 const TOP = 44;
 /** Room the pad takes when it stands beside the grid, and when it lies under it */
@@ -84,6 +86,7 @@ export class Game {
 	private readonly leftEls: HTMLElement[] = [];
 	private readonly observer: ResizeObserver | null = null;
 	private note = '';
+	private noteTimer = 0;
 	private readonly column: HTMLElement;
 	private readonly pad: HTMLElement;
 	private place = { x: 0, y: 0 };
@@ -212,6 +215,7 @@ export class Game {
 	}
 
 	destroy(): void {
+		window.clearTimeout(this.noteTimer);
 		this.endHold(false);
 		this.observer?.disconnect();
 		this.board.destroy();
@@ -376,6 +380,16 @@ export class Game {
 		const n = this.board.check();
 		this.note = n === 0 ? 'Nothing wrong so far' : n === 1 ? '1 cell to look at' : `${n} cells to look at`;
 		this.update();
+		// Good news needs no acting on, so it goes by itself. Cells to look at stay until something is changed.
+		window.clearTimeout(this.noteTimer);
+		if (n === 0) {
+			const said = this.note;
+			this.noteTimer = window.setTimeout(() => {
+				if (this.note !== said) return;
+				this.note = '';
+				this.update();
+			}, NOTE_STAYS);
+		}
 	}
 
 	private update(): void {
