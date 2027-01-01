@@ -85,6 +85,7 @@ export class Game {
 	private readonly digitButtons: HTMLButtonElement[] = [];
 	private readonly leftEls: HTMLElement[] = [];
 	private readonly observer: ResizeObserver | null = null;
+	private pullFrom: { x: number; y: number } | null = null;
 	private note = '';
 	private noteTimer = 0;
 	private readonly column: HTMLElement;
@@ -189,6 +190,8 @@ export class Game {
 		this.el.addEventListener('keydown', this.onKey);
 		this.el.addEventListener('pointerdown', () => this.el.focus({ preventScroll: true }));
 		this.el.addEventListener('pointerdown', this.onHoldDown);
+		this.el.addEventListener('touchstart', this.onPull, { passive: true });
+		this.el.addEventListener('touchmove', this.onPull, { passive: true });
 		this.el.addEventListener('pointermove', this.onHoldMove);
 		this.el.addEventListener('pointerup', this.onHoldUp);
 		this.el.addEventListener('pointercancel', this.onHoldUp);
@@ -334,6 +337,22 @@ export class Game {
 			this.host.place?.set({ ...this.place });
 		} else this.moveTo(h.from.x, h.from.y, h.room);
 	}
+
+	/**
+	 * The app's pull-down gesture (a finger drawn down the view runs a command) has no place on a puzzle,
+	 * where a hand rests and slides: a touch moving up or down is kept from the app. One moving sideways
+	 * is let through, so the sidebars can still be swiped in.
+	 */
+	private readonly onPull = (e: TouchEvent): void => {
+		const t = e.touches[0];
+		if (!t) return;
+		if (e.type === 'touchstart') {
+			this.pullFrom = { x: t.clientX, y: t.clientY };
+			return;
+		}
+		const from = this.pullFrom;
+		if (from && Math.abs(t.clientY - from.y) >= Math.abs(t.clientX - from.x)) e.stopPropagation();
+	};
 
 	private readonly onHoldDown = (e: PointerEvent): void => {
 		// The pencil has come down: whatever is resting on the glass is the hand that holds it.
