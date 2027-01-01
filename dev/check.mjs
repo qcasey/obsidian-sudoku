@@ -198,6 +198,7 @@ function pickClear(digit, n) {
 	const strokes = await page.evaluate((c) => window.sudoku.game.puzzle.ink[c].length, cell);
 	console.log(`wrote a 4 (read ${first}), then an 8 over it (read ${second}, ${strokes} stroke${strokes === 1 ? '' : 's'} kept)`);
 	assert.equal(first, 4);
+	assert.equal((await page.evaluate(() => window.state())).selected, cell, 'writing in a cell picks it');
 	assert.equal(second, 8);
 	// Undo brings back the 4 and its ink.
 	await page.locator('.sudoku-acts .sudoku-button', { hasText: 'Undo' }).click();
@@ -211,6 +212,8 @@ function pickClear(digit, n) {
 	assert.ok(!now.inked.includes(cell), 'a scribble takes the ink away');
 	console.log('a scribble cleared the cell');
 	// A touch of the pencil's tip picks a cell; a palm landing just after the pencil does nothing.
+	assert.equal((await page.evaluate(() => window.state())).selected, cell, 'the scribbled cell stays picked');
+	await page.evaluate(() => window.sudoku.game.board.pick(null, false));
 	await page.evaluate(([x, y]) => window.tap('pen', x, y), [box.x + box.w / 2, box.y + box.h / 2]);
 	assert.equal((await page.evaluate(() => window.state())).selected, cell);
 	const other = await page.evaluate((c) => window.cellBox(c), empty[10]);

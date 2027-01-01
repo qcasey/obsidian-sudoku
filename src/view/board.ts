@@ -406,7 +406,9 @@ export class Board {
 			return;
 		}
 		if (isScribble(pts, 3)) {
+			this.selected = at;
 			this.clearCell(at);
+			this.events?.selected();
 			return;
 		}
 		// Kept in thousandths of the cell, so it is the same writing on a grid of any size.
@@ -428,7 +430,8 @@ export class Board {
 		this.lastInk = { cell: at, time: now };
 		this.forgetWaiting();
 		this.waiting = { cell: at, timer: this.win.setTimeout(() => this.readCell(at), READ_WAIT) };
-		if (this.selected !== null) this.selected = null;
+		// The cell written in is the cell picked: the pad is then ready to put right a digit that was misread.
+		this.selected = at;
 		this.refresh();
 		this.events?.selected();
 	}
