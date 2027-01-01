@@ -17,6 +17,8 @@ export interface GameHost {
 	another(): void;
 	/** The widest the grid may be, css px, however much room there is */
 	biggest(): number;
+	/** Where the player has moved the puzzle to on this device: css px from the middle of the view. Absent, it stays in the middle. */
+	place?: { get(): { x: number; y: number }; set(at: { x: number; y: number }): void };
 	/** The puzzle alone on the screen, without the app's tabs and bars. Absent where there are none to hide. */
 	full?: { on(): boolean; set(on: boolean): void };
 }
@@ -30,6 +32,26 @@ const TOP = 44;
 /** Room the pad takes when it stands beside the grid, and when it lies under it */
 const PAD_BESIDE = 190;
 const PAD_UNDER = 124;
+/** A finger held still this long picks the puzzle up, to be moved, ms */
+const HOLD = 350;
+/** Until then it may wander this far and still be holding, css px */
+const HOLD_SLACK = 10;
+/** A contact wider than this is a resting hand, not a fingertip, css px */
+const PALM_WIDTH = 76;
+/** Let go this near the middle, the puzzle goes back to the middle, css px */
+const SNAP = 14;
+
+interface Hold {
+	id: number;
+	x: number;
+	y: number;
+	timer: number;
+	/** Picked up: the puzzle follows the finger */
+	moving: boolean;
+	from: { x: number; y: number };
+	/** How far it may go each way before part of it leaves the view */
+	room: { minX: number; maxX: number; minY: number; maxY: number };
+}
 
 export class Game {
 	readonly el: HTMLElement;
@@ -46,6 +68,10 @@ export class Game {
 	private readonly leftEls: HTMLElement[] = [];
 	private readonly observer: ResizeObserver | null = null;
 	private note = '';
+	private readonly column: HTMLElement;
+	private readonly pad: HTMLElement;
+	private place = { x: 0, y: 0 };
+	private hold: Hold | null = null;
 
 	constructor(
 		parent: HTMLElement,
@@ -76,6 +102,8 @@ export class Game {
 		this.el = make('div', 'sudoku-game', parent);
 		this.el.tabIndex = -1;
 		const column = make('div', 'sudoku-column', this.el);
+		this.column = column;
+		this.place = { ...(host.place?.get() ?? this.place) };
 		const top = make('div', 'sudoku-top', column);
 		this.level = make('span', 'sudoku-level', top);
 		this.status = make('span', 'sudoku-status', top);
@@ -102,6 +130,7 @@ export class Game {
 		});
 
 		const pad = make('div', 'sudoku-pad', this.el);
+		this.pad = pad;
 		const acts = make('div', 'sudoku-acts', pad);
 		this.undoButton = button('sudoku-button', acts, 'Undo', () => this.board.undo());
 		this.eraseButton = button('sudoku-button', acts, 'Erase', () => this.board.erase());
@@ -115,6 +144,20 @@ export class Game {
 
 		this.el.addEventListener('keydown', this.onKey);
 		this.el.addEventListener('pointerdown', () => this.el.focus({ preventScroll: true }));
+		this.el.addEventListener('pointerdown', this.onHoldDown);
+		this.el.addEventListener('pointermove', this.onHoldMove);
+		this.el.addEventListener('pointerup', this.onHoldUp);
+		this.el.addEventListener('pointercancel', this.onHoldUp);
+		// While a finger holds or carries the puzzle, the app's own swipes (the sidebars) must not read it.
+		this.el.addEventListener(
+			'touchmove',
+			(e) => {
+				if (!this.hold) return;
+				if (e.cancelable) e.preventDefault();
+				e.stopPropagation();
+			},
+			{ passive: false },
+		);
 		if (typeof ResizeObserver !== 'undefined') {
 			this.observer = new ResizeObserver(() => this.layout());
 			this.observer.observe(this.el);
@@ -124,6 +167,7 @@ export class Game {
 	}
 
 	destroy(): void {
+		this.endHold(false);
 		this.observer?.disconnect();
 		this.board.destroy();
 		this.el.remove();
@@ -158,7 +202,93 @@ export class Game {
 		// A whole number of pixels to a cell, so the lines of the grid fall on pixels.
 		this.el.style.setProperty('--sudoku-size', `${Math.max(20, Math.floor(size / 9)) * 9}px`);
 		this.el.classList.toggle('is-beside', beside);
+		// The view may have changed shape under a puzzle that was moved: keep all of it in sight.
+		this.moveTo(this.place.x, this.place.y, this.room());
 	}
+
+	// ---------------------------------------------------------------- moving the puzzle about
+
+	/** How far the puzzle (grid and pad together) may be from the middle each way with all of it still in the view. */
+	private room(): Hold['room'] {
+		const view = this.el.getBoundingClientRect();
+		const a = this.column.getBoundingClientRect();
+		const b = this.pad.getBoundingClientRect();
+		const { x, y } = this.place;
+		const edge = 4;
+		const room = {
+			minX: view.left + edge - (Math.min(a.left, b.left) - x),
+			maxX: view.right - edge - (Math.max(a.right, b.right) - x),
+			minY: view.top + edge - (Math.min(a.top, b.top) - y),
+			maxY: view.bottom - edge - (Math.max(a.bottom, b.bottom) - y),
+		};
+		if (room.minX > room.maxX) room.minX = room.maxX = 0;
+		if (room.minY > room.maxY) room.minY = room.maxY = 0;
+		return room;
+	}
+
+	private moveTo(x: number, y: number, room: Hold['room']): void {
+		this.place = { x: Math.round(Math.min(room.maxX, Math.max(room.minX, x))), y: Math.round(Math.min(room.maxY, Math.max(room.minY, y))) };
+		this.el.style.setProperty('--sudoku-dx', `${this.place.x}px`);
+		this.el.style.setProperty('--sudoku-dy', `${this.place.y}px`);
+	}
+
+	private endHold(keep: boolean): void {
+		const h = this.hold;
+		if (!h) return;
+		this.hold = null;
+		window.clearTimeout(h.timer);
+		if (!h.moving) return;
+		this.el.classList.remove('is-moving');
+		if (keep) {
+			// Nearly back in the middle is meant as the middle.
+			if (Math.abs(this.place.x) < SNAP && Math.abs(this.place.y) < SNAP) this.moveTo(0, 0, h.room);
+			this.host.place?.set({ ...this.place });
+		} else this.moveTo(h.from.x, h.from.y, h.room);
+	}
+
+	private readonly onHoldDown = (e: PointerEvent): void => {
+		// The pencil has come down: whatever is resting on the glass is the hand that holds it.
+		if (e.pointerType === 'pen') {
+			this.endHold(false);
+			return;
+		}
+		if (e.pointerType !== 'touch' || this.hold || !e.isPrimary) return;
+		if (performance.now() - this.board.lastPen < 500 || Math.max(e.width, e.height) > PALM_WIDTH) return;
+		if (e.target instanceof Element && e.target.closest('button')) return;
+		const hold: Hold = {
+			id: e.pointerId,
+			x: e.clientX,
+			y: e.clientY,
+			moving: false,
+			from: { ...this.place },
+			room: this.room(),
+			timer: window.setTimeout(() => {
+				if (this.hold !== hold) return;
+				hold.moving = true;
+				this.board.dropFinger();
+				this.el.classList.add('is-moving');
+				try {
+					this.el.setPointerCapture(hold.id);
+				} catch {
+					// Without it the finger is still followed while it is over the view.
+				}
+			}, HOLD),
+		};
+		this.hold = hold;
+	};
+
+	private readonly onHoldMove = (e: PointerEvent): void => {
+		const h = this.hold;
+		if (!h || e.pointerId !== h.id) return;
+		const dx = e.clientX - h.x;
+		const dy = e.clientY - h.y;
+		if (h.moving) this.moveTo(h.from.x + dx, h.from.y + dy, h.room);
+		else if (Math.hypot(dx, dy) > HOLD_SLACK) this.endHold(false);
+	};
+
+	private readonly onHoldUp = (e: PointerEvent): void => {
+		if (this.hold && e.pointerId === this.hold.id) this.endHold(e.type === 'pointerup');
+	};
 
 	private check(): void {
 		const n = this.board.check();

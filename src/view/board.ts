@@ -433,6 +433,11 @@ export class Board {
 		this.events?.selected();
 	}
 
+	/** The finger that is down is doing something else (moving the puzzle): lifting it picks no cell. */
+	dropFinger(): void {
+		this.finger = null;
+	}
+
 	private forgetWaiting(): void {
 		if (this.waiting) this.win.clearTimeout(this.waiting.timer);
 		this.waiting = null;

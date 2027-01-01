@@ -19,6 +19,19 @@
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
 	-webkit-tap-highlight-color: transparent;
+	/* A held finger carries the puzzle about: the browser must not take the finger for a scroll. */
+	touch-action: none;
+}
+
+/* Where the player has moved the puzzle to: grid and pad go together. */
+.sudoku-column,
+.sudoku-pad {
+	transform: translate(var(--sudoku-dx, 0px), var(--sudoku-dy, 0px));
+}
+
+.sudoku-game.is-moving .sudoku-column,
+.sudoku-game.is-moving .sudoku-pad {
+	opacity: 0.75;
 }
 
 .sudoku-column {
@@ -327,7 +340,7 @@ body.sudoku-full .titlebar {
 	position: absolute;
 	left: calc(50% + var(--sudoku-size) / 2 + 20px);
 	top: 50%;
-	transform: translateY(-50%);
+	transform: translate(var(--sudoku-dx, 0px), calc(-50% + var(--sudoku-dy, 0px)));
 	width: 168px;
 }
 

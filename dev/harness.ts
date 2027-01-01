@@ -25,6 +25,7 @@ function fresh(): Puzzle {
 
 const view = document.getElementById('view') as HTMLElement;
 const saved = { count: 0, text: '' };
+let placed = { x: 0, y: 0 };
 let game: Game | null = null;
 if (query.get('embed')) {
 	const frame = document.createElement('div');
@@ -39,6 +40,7 @@ if (query.get('embed')) {
 			saved.text = game ? blockText(game.puzzle) : '';
 		},
 		another: () => game?.setPuzzle(fresh()),
+		place: { get: () => placed, set: (at) => (placed = at) },
 		biggest: () => Number(query.get('size')) || 468,
 		full: {
 			on: () => document.body.classList.contains('sudoku-full'),

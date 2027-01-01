@@ -122,6 +122,19 @@ export default class SudokuPlugin extends Plugin {
 		this.addSettingTab(new SudokuSettingTab(this.app, this));
 	}
 
+	/**
+	 * Where the puzzle has been moved to in its view, css px from the middle. Kept by the
+	 * app for this device alone: a phone and a tablet want it in different places.
+	 */
+	place(): { x: number; y: number } {
+		const at = this.app.loadLocalStorage('pencil-sudoku-place') as { x?: unknown; y?: unknown } | null;
+		return { x: typeof at?.x === 'number' ? at.x : 0, y: typeof at?.y === 'number' ? at.y : 0 };
+	}
+
+	setPlace(at: { x: number; y: number }): void {
+		this.app.saveLocalStorage('pencil-sudoku-place', at.x || at.y ? at : null);
+	}
+
 	full = false;
 
 	/** The puzzle alone on the screen: the app's tabs, bars and sidebars are hidden (styles.css, `sudoku-full`). */

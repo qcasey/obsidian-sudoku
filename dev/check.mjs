@@ -57,6 +57,7 @@ async function open(query, viewport, scale) {
 				fire(board(), 'pointerup', 'pen', last[0], last[1], 7);
 			}
 		};
+		window.touch = (type, x, y) => fire(board(), type, 'touch', x, y, 3);
 		window.tap = (kind, x, y) => {
 			fire(board(), 'pointerdown', kind, x, y, 3);
 			fire(board(), 'pointerup', kind, x, y, 3);
@@ -232,6 +233,32 @@ function pickClear(digit, n) {
 	await page.evaluate(() => [...document.querySelectorAll('.sudoku-top .sudoku-button')].find((b) => b.textContent === 'Check').click());
 	await page.screenshot({ path: SHOTS + '/tablet-upright-dark.png' });
 	console.log('replace, undo, pencil tap, palm and printed digits behave');
+
+	// A finger held still picks the puzzle up and carries it; writing still lands in the right cell afterwards.
+	await page.waitForTimeout(600);
+	const spot = await page.evaluate((c) => window.cellBox(c), empty[40]);
+	const fx = spot.x + spot.w / 2;
+	const fy = spot.y + spot.h / 2;
+	const before = await page.evaluate(() => window.state().selected);
+	await page.evaluate(([x, y]) => window.touch('pointerdown', x, y), [fx, fy]);
+	await page.waitForTimeout(450);
+	await page.evaluate(([x, y]) => { window.touch('pointermove', x, y + 80); window.touch('pointerup', x, y + 80); }, [fx, fy]);
+	const moved = await page.evaluate((c) => window.cellBox(c), empty[40]);
+	console.log(`held and dragged 80 px down: the grid moved ${Math.round(moved.y - spot.y)} px`);
+	assert.equal(Math.round(moved.y - spot.y), 80);
+	assert.equal(await page.evaluate(() => window.state().selected), before, 'carrying the puzzle picks no cell');
+	await page.evaluate((s) => window.penWrite(s), handwriting(pickClear(6, 2), moved, 2));
+	await page.waitForTimeout(900);
+	assert.equal((await page.evaluate(() => window.state())).entry[empty[40]], 6, 'after a move the pencil still writes where it points');
+	// A quick swipe is not a hold, and a drag past the edge stops at the edge.
+	await page.evaluate(([x, y]) => { window.touch('pointerdown', x, y); window.touch('pointermove', x + 60, y); window.touch('pointerup', x + 60, y); }, [moved.x + 5, moved.y + 5]);
+	assert.equal(Math.round((await page.evaluate((c) => window.cellBox(c), empty[40])).x), Math.round(moved.x));
+	await page.evaluate(([x, y]) => window.touch('pointerdown', x, y), [moved.x + 5, moved.y + 5]);
+	await page.waitForTimeout(450);
+	await page.evaluate(([x, y]) => { window.touch('pointermove', x, y + 3000); window.touch('pointerup', x, y + 3000); }, [moved.x + 5, moved.y + 5]);
+	const kept = await page.evaluate(() => { const p = document.querySelector('.sudoku-pad').getBoundingClientRect(); return p.bottom <= window.innerHeight; });
+	assert.ok(kept, 'the puzzle stays in the view');
+	await page.screenshot({ path: SHOTS + '/tablet-moved.png' });
 	await page.close();
 }
 
