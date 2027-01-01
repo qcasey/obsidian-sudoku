@@ -19,12 +19,21 @@ export interface GameHost {
 	biggest(): number;
 	/** Where the player has moved the puzzle to on this device: css px from the middle of the view. Absent, it stays in the middle. */
 	place?: { get(): { x: number; y: number }; set(at: { x: number; y: number }): void };
+	/** The player pinched the grid to another size: keep it as the widest the grid may be. Absent, a pinch does nothing. */
+	resize?(px: number): void;
+	/** Is the number pad shown when it stands beside the grid? Kept for this device. Absent, it always is. */
+	padShown?: { get(): boolean; set(on: boolean): void };
 	/** The puzzle alone on the screen, without the app's tabs and bars. Absent where there are none to hide. */
 	full?: { on(): boolean; set(on: boolean): void };
 }
 
 /** Arrows out to the corners, and arrows in from them */
 const GROW = 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7';
+const UNDO = 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11';
+const REDO = 'm15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13';
+const ERASER = 'm7 21-4.3-4.3a2.4 2.4 0 0 1 0-3.4l9.6-9.6a2.4 2.4 0 0 1 3.4 0l5.6 5.6a2.4 2.4 0 0 1 0 3.4L13 21M22 21H7M5 11l9 9';
+/** Nine keys */
+const PAD = 'M4 4h3v3H4zM10.5 4h3v3h-3zM17 4h3v3h-3zM4 10.5h3v3H4zM10.5 10.5h3v3h-3zM17 10.5h3v3h-3zM4 17h3v3H4zM10.5 17h3v3h-3zM17 17h3v3h-3z';
 const SHRINK = 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7';
 
 const MARGIN = 12;
@@ -40,6 +49,9 @@ const HOLD_SLACK = 10;
 const PALM_WIDTH = 76;
 /** Let go this near the middle, the puzzle goes back to the middle, css px */
 const SNAP = 14;
+/** The sizes a pinch can bring the grid to, css px */
+const SMALLEST = 300;
+const LARGEST = 900;
 
 interface Hold {
 	id: number;
@@ -63,6 +75,10 @@ export class Game {
 	private readonly fullButton: HTMLButtonElement | null = null;
 	private readonly fullPath: SVGPathElement | null = null;
 	private readonly undoButton: HTMLButtonElement;
+	private readonly redoButton: HTMLButtonElement;
+	private readonly padButton: HTMLButtonElement | null = null;
+	private readonly acts: HTMLElement;
+	private readonly top: HTMLElement;
 	private readonly eraseButton: HTMLButtonElement;
 	private readonly digitButtons: HTMLButtonElement[] = [];
 	private readonly leftEls: HTMLElement[] = [];
@@ -72,6 +88,8 @@ export class Game {
 	private readonly pad: HTMLElement;
 	private place = { x: 0, y: 0 };
 	private hold: Hold | null = null;
+	/** Two fingers resizing the grid: how far apart they began, the size it had then, and the size it has now */
+	private pinch: { spread: number; from: number; size: number } | null = null;
 
 	constructor(
 		parent: HTMLElement,
@@ -104,19 +122,42 @@ export class Game {
 		const column = make('div', 'sudoku-column', this.el);
 		this.column = column;
 		this.place = { ...(host.place?.get() ?? this.place) };
-		const top = make('div', 'sudoku-top', column);
-		this.level = make('span', 'sudoku-level', top);
-		this.status = make('span', 'sudoku-status', top);
-		this.checkButton = button('sudoku-button', top, 'Check', () => this.check());
-		this.newButton = button('sudoku-button', top, 'New', () => this.host.another());
-		const full = host.full;
-		if (full) {
-			this.fullButton = button('sudoku-button sudoku-full-button', top, '', () => full.set(!full.on()));
+		const icon = (into: HTMLElement, label: string, d: string, act: () => void): { el: HTMLButtonElement; path: SVGPathElement } => {
+			const el = button('sudoku-button sudoku-icon-button', into, '', act);
+			el.setAttribute('aria-label', label);
 			const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
 			svg.setAttribute('viewBox', '0 0 24 24');
-			this.fullPath = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
-			svg.append(this.fullPath);
-			this.fullButton.append(svg);
+			const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+			path.setAttribute('d', d);
+			svg.append(path);
+			el.append(svg);
+			return { el, path };
+		};
+		const top = make('div', 'sudoku-top', column);
+		this.top = top;
+		this.level = make('span', 'sudoku-level', top);
+		this.status = make('span', 'sudoku-status', top);
+		// Undo, redo and erase: above the grid beside Check when the pad stands beside the grid, with the pad when it lies under it (see layout).
+		this.acts = make('div', 'sudoku-acts', top);
+		this.undoButton = icon(this.acts, 'Undo', UNDO, () => this.board.undo()).el;
+		this.redoButton = icon(this.acts, 'Redo', REDO, () => this.board.redo()).el;
+		this.eraseButton = icon(this.acts, 'Erase', ERASER, () => this.board.erase()).el;
+		this.checkButton = button('sudoku-button', top, 'Check', () => this.check());
+		this.newButton = button('sudoku-button', top, 'New', () => this.host.another());
+		const shown = host.padShown;
+		if (shown) {
+			this.padButton = icon(top, 'Number pad', PAD, () => {
+				shown.set(!shown.get());
+				this.layout();
+				this.update();
+			}).el;
+			this.padButton.classList.add('sudoku-pad-button');
+		}
+		const full = host.full;
+		if (full) {
+			const made = icon(top, 'Full screen', GROW, () => full.set(!full.on()));
+			this.fullButton = made.el;
+			this.fullPath = made.path;
 		}
 
 		this.board = new Board(column, puzzle, host.options(), {
@@ -131,9 +172,6 @@ export class Game {
 
 		const pad = make('div', 'sudoku-pad', this.el);
 		this.pad = pad;
-		const acts = make('div', 'sudoku-acts', pad);
-		this.undoButton = button('sudoku-button', acts, 'Undo', () => this.board.undo());
-		this.eraseButton = button('sudoku-button', acts, 'Erase', () => this.board.erase());
 		const keys = make('div', 'sudoku-keys', pad);
 		for (let d = 1; d <= 9; d++) {
 			const key = button('sudoku-key', keys, '', () => this.board.enter(d));
@@ -148,6 +186,10 @@ export class Game {
 		this.el.addEventListener('pointermove', this.onHoldMove);
 		this.el.addEventListener('pointerup', this.onHoldUp);
 		this.el.addEventListener('pointercancel', this.onHoldUp);
+		// Two fingers pinch the grid larger or smaller. Caught on the way down, before the grid's own handling of touches.
+		for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) {
+			this.el.addEventListener(type, this.onPinch, { passive: false, capture: true });
+		}
 		// While a finger holds or carries the puzzle, the app's own swipes (the sidebars) must not read it.
 		this.el.addEventListener(
 			'touchmove',
@@ -195,24 +237,60 @@ export class Game {
 		const w = this.el.clientWidth;
 		const h = this.el.clientHeight;
 		if (!w || !h) return;
-		const biggest = this.host.biggest();
+		const biggest = this.pinch?.size ?? this.host.biggest();
 		const tall = Math.min(h - TOP - MARGIN * 2, biggest);
 		const beside = (w - tall) / 2 >= PAD_BESIDE + MARGIN;
 		const size = beside ? tall : Math.min(w - MARGIN * 2, h - TOP - PAD_UNDER - MARGIN * 2, biggest);
 		// A whole number of pixels to a cell, so the lines of the grid fall on pixels.
 		this.el.style.setProperty('--sudoku-size', `${Math.max(20, Math.floor(size / 9)) * 9}px`);
 		this.el.classList.toggle('is-beside', beside);
+		// Only a pad standing beside the grid can be put away: under the grid, on a phone, it is the only way to enter a digit.
+		this.el.classList.toggle('is-padless', beside && this.host.padShown?.get() === false);
+		const home = beside ? this.top : this.pad;
+		if (this.acts.parentElement !== home) {
+			if (beside) this.top.insertBefore(this.acts, this.checkButton);
+			else this.pad.insertBefore(this.acts, this.pad.firstChild);
+		}
 		// The view may have changed shape under a puzzle that was moved: keep all of it in sight.
 		this.moveTo(this.place.x, this.place.y, this.room());
 	}
 
 	// ---------------------------------------------------------------- moving the puzzle about
 
+	private readonly onPinch = (e: TouchEvent): void => {
+		const a = e.touches[0];
+		const b = e.touches[1];
+		const p = this.pinch;
+		if (!p) {
+			// Two fingertips, neither the pencil nor the hand that holds it.
+			if (e.type !== 'touchstart' || e.touches.length !== 2 || !a || !b || !this.host.resize) return;
+			if (a.touchType === 'stylus' || b.touchType === 'stylus' || performance.now() - this.board.lastPen < 500) return;
+			if (Math.max(a.radiusX || 0, a.radiusY || 0, b.radiusX || 0, b.radiusY || 0) > PALM_WIDTH / 2) return;
+			const size = parseFloat(this.el.style.getPropertyValue('--sudoku-size')) || this.host.biggest();
+			this.endHold(false);
+			this.board.dropFinger();
+			this.pinch = { spread: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)), from: size, size };
+		} else if (e.type === 'touchmove' && a && b) {
+			const spread = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+			p.size = Math.round(Math.min(LARGEST, Math.max(SMALLEST, (p.from * spread) / p.spread)));
+			this.layout();
+		} else if (e.type !== 'touchmove' && e.touches.length < 2) {
+			// Kept at the size it came to on the screen, which the room in the view may have held below what the fingers asked.
+			this.pinch = null;
+			const shown = parseFloat(this.el.style.getPropertyValue('--sudoku-size')) || p.size;
+			if (e.type === 'touchend' && Math.abs(shown - p.from) >= 1) this.host.resize?.(Math.min(p.size, shown));
+			this.layout();
+		}
+		if (e.cancelable) e.preventDefault();
+		e.stopPropagation();
+	};
+
 	/** How far the puzzle (grid and pad together) may be from the middle each way with all of it still in the view. */
 	private room(): Hold['room'] {
 		const view = this.el.getBoundingClientRect();
 		const a = this.column.getBoundingClientRect();
-		const b = this.pad.getBoundingClientRect();
+		// A pad that is put away takes no room.
+		const b = this.el.classList.contains('is-padless') ? a : this.pad.getBoundingClientRect();
 		const { x, y } = this.place;
 		const edge = 4;
 		const room = {
@@ -252,7 +330,7 @@ export class Game {
 			this.endHold(false);
 			return;
 		}
-		if (e.pointerType !== 'touch' || this.hold || !e.isPrimary) return;
+		if (e.pointerType !== 'touch' || this.hold || this.pinch || !e.isPrimary) return;
 		if (performance.now() - this.board.lastPen < 500 || Math.max(e.width, e.height) > PALM_WIDTH) return;
 		if (e.target instanceof Element && e.target.closest('button')) return;
 		const hold: Hold = {
@@ -321,12 +399,17 @@ export class Game {
 		}
 		this.eraseButton.classList.toggle('is-idle', !open || sel === null || (!p.entry[sel] && !p.ink[sel]));
 		this.undoButton.classList.toggle('is-idle', !this.board.canUndo);
+		this.redoButton.classList.toggle('is-idle', !this.board.canRedo);
+		this.padButton?.classList.toggle('is-on', this.host.padShown?.get() !== false);
 	}
 
 	private readonly onKey = (e: KeyboardEvent): void => {
 		if (e.altKey) return;
 		const b = this.board;
-		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') b.undo();
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+			if (e.shiftKey) b.redo();
+			else b.undo();
+		} else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') b.redo();
 		else if (e.ctrlKey || e.metaKey) return;
 		else if (e.key >= '1' && e.key <= '9') b.enter(Number(e.key));
 		else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') b.erase();

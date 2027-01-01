@@ -126,6 +126,33 @@ function pickClear(digit, n) {
 	assert.ok(Math.abs((layout.left + layout.right) / 2 - layout.view / 2) < 1, 'the grid should be in the middle');
 	assert.ok(layout.padLeft > layout.right && layout.padRight <= layout.view, 'the pad should be clear of the grid and on the screen');
 
+	// Beside the grid, undo, redo and erase are above it with Check, and the pad can be put away and brought back.
+	assert.equal(await page.locator('.sudoku-top button[aria-label="Undo"], .sudoku-top button[aria-label="Redo"], .sudoku-top button[aria-label="Erase"]').count(), 3);
+	const fitsTop = await page.evaluate(() => { const t = document.querySelector('.sudoku-top'); return t.scrollWidth <= t.clientWidth; });
+	assert.ok(fitsTop, 'the buttons above the grid fit its width');
+	await page.locator('button[aria-label="Number pad"]').click();
+	assert.ok(!(await page.locator('.sudoku-pad').isVisible()), 'the pad is put away');
+	await page.screenshot({ path: SHOTS + '/tablet-padless.png' });
+	await page.locator('button[aria-label="Number pad"]').click();
+	assert.ok(await page.locator('.sudoku-pad').isVisible(), 'and brought back');
+	// Two fingers pinch the grid smaller, and it stays that size.
+	const pinched = await page.evaluate(() => {
+		const el = document.querySelector('.sudoku-board');
+		const r = el.getBoundingClientRect();
+		const send = (type, d) => {
+			const mk = (id, x) => new Touch({ identifier: id, target: el, clientX: x, clientY: r.top + 100, radiusX: 10, radiusY: 10 });
+			const touches = type === 'touchend' ? [] : [mk(1, r.left + 200 - d), mk(2, r.left + 200 + d)];
+			el.dispatchEvent(new TouchEvent(type, { touches, changedTouches: touches, bubbles: true, cancelable: true }));
+		};
+		send('touchstart', 100);
+		send('touchmove', 80);
+		const during = el.getBoundingClientRect().width;
+		send('touchend', 80);
+		return { before: r.width, during, after: el.getBoundingClientRect().width };
+	});
+	console.log(`pinched: grid ${pinched.before} px to ${pinched.after} px`);
+	assert.ok(pinched.during < pinched.before && pinched.after === pinched.during);
+	assert.equal((await page.evaluate(() => window.state())).selected, null, 'a pinch picks no cell');
 	// Half of it first, for a picture of a game under way.
 	const half = empty.slice(0, Math.floor(empty.length / 2));
 	let n = 0;
@@ -201,7 +228,12 @@ function pickClear(digit, n) {
 	assert.equal((await page.evaluate(() => window.state())).selected, cell, 'writing in a cell picks it');
 	assert.equal(second, 8);
 	// Undo brings back the 4 and its ink.
-	await page.locator('.sudoku-acts .sudoku-button', { hasText: 'Undo' }).click();
+	await page.locator('button[aria-label="Undo"]').click();
+	assert.equal((await page.evaluate(() => window.state())).entry[cell], 4);
+	// Redo puts the 8 back, and undo takes it away again.
+	await page.locator('button[aria-label="Redo"]').click();
+	assert.equal((await page.evaluate(() => window.state())).entry[cell], 8);
+	await page.locator('button[aria-label="Undo"]').click();
 	assert.equal((await page.evaluate(() => window.state())).entry[cell], 4);
 	// A scribble clears the cell.
 	const scribble = [];
@@ -278,6 +310,8 @@ function pickClear(digit, n) {
 		const t = document.querySelector('.sudoku-top').getBoundingClientRect();
 		return { ok: t.top >= 0 && p.bottom <= g.bottom && b.left >= 0 && b.right <= g.right, size: b.width, key: document.querySelector('.sudoku-key').getBoundingClientRect().width };
 	});
+	assert.equal(await page.locator('.sudoku-pad button[aria-label="Undo"]').count(), 1, 'under the grid, undo is with the pad');
+	assert.ok(!(await page.locator('button[aria-label="Number pad"]').isVisible()), 'and the pad cannot be put away');
 	console.log(`phone: grid ${fits.size} px, keys ${fits.key.toFixed(0)} px wide, everything on the screen: ${fits.ok}`);
 	assert.ok(fits.ok);
 	const enter = async (i, digit) => {
@@ -290,7 +324,7 @@ function pickClear(digit, n) {
 	await enter(wrongCell, (start.solution[wrongCell] % 9) + 1);
 	assert.equal(await page.locator('.sudoku-cell.is-wrong').count(), 1, 'with marks on, a wrong digit shows at once');
 	await page.screenshot({ path: SHOTS + '/phone.png' });
-	await page.locator('.sudoku-acts .sudoku-button', { hasText: 'Erase' }).click();
+	await page.locator('button[aria-label="Erase"]').click();
 	assert.equal((await page.evaluate(() => window.state())).entry[wrongCell], 0);
 	for (const i of empty.slice(18)) await enter(i, start.solution[i]);
 	assert.notEqual((await page.evaluate(() => window.state())).solved, '');
@@ -309,7 +343,7 @@ function pickClear(digit, n) {
 	await page.waitForTimeout(900);
 	assert.equal((await page.evaluate(() => window.state())).selected, cell);
 	assert.equal(await page.locator('.sudoku-cell.is-selected, .sudoku-cell.is-peer, .sudoku-cell.is-same').count(), 0, 'written in, a still puzzle shows nothing');
-	await page.locator('.sudoku-acts .sudoku-button', { hasText: 'Erase' }).click();
+	await page.locator('button[aria-label="Erase"]').click();
 	assert.equal((await page.evaluate(() => window.state())).entry[cell], 0, 'the pad still works on the cell written in');
 	await page.waitForTimeout(600);
 	await page.evaluate(([x, y]) => window.tap('touch', x, y), [box.x + box.w / 2, box.y + box.h / 2]);

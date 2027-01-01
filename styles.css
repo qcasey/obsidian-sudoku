@@ -79,11 +79,12 @@
 	opacity: 0.4;
 }
 
-.sudoku-game .sudoku-full-button {
+.sudoku-game .sudoku-icon-button {
 	padding: 0 8px;
+	min-width: 34px;
 }
 
-.sudoku-full-button svg {
+.sudoku-icon-button svg {
 	width: 18px;
 	height: 18px;
 	fill: none;
@@ -278,17 +279,39 @@ body.sudoku-full .titlebar {
 	gap: 8px;
 }
 
+/* Undo, redo and erase. They sit above the grid when the pad stands beside it, and head the pad when it lies under. */
 .sudoku-acts {
 	display: flex;
-	justify-content: center;
 	gap: 8px;
+}
+
+.sudoku-pad .sudoku-acts {
+	justify-content: center;
 	height: 36px;
 }
 
-.sudoku-acts .sudoku-button {
+.sudoku-pad .sudoku-acts .sudoku-button {
 	flex: 1;
-	max-width: 160px;
+	max-width: 110px;
 	height: 36px;
+}
+
+/* The button that puts the pad away is only there when the pad stands beside the grid. */
+.sudoku-pad-button {
+	display: none;
+}
+
+.sudoku-game.is-beside .sudoku-pad-button {
+	display: inline-flex;
+	opacity: 0.45;
+}
+
+.sudoku-game.is-beside .sudoku-pad-button.is-on {
+	opacity: 1;
+}
+
+.sudoku-game.is-padless .sudoku-pad {
+	display: none;
 }
 
 .sudoku-keys {

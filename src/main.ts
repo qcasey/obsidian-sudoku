@@ -135,6 +135,21 @@ export default class SudokuPlugin extends Plugin {
 		this.app.saveLocalStorage('pencil-sudoku-place', at.x || at.y ? at : null);
 	}
 
+	/** Is the number pad shown beside the grid? Kept for this device alone, like the puzzle's place. */
+	padShown(): boolean {
+		return this.app.loadLocalStorage('pencil-sudoku-pad') !== false;
+	}
+
+	setPadShown(on: boolean): void {
+		this.app.saveLocalStorage('pencil-sudoku-pad', on ? null : false);
+	}
+
+	/** The grid was pinched to another size: the Grid size setting follows. */
+	resize(px: number): void {
+		this.settings.gridSize = normalizeSettings({ ...this.settings, gridSize: px }).gridSize;
+		void this.saveSettings();
+	}
+
 	full = false;
 
 	/** The puzzle alone on the screen: the app's tabs, bars and sidebars are hidden (styles.css, `sudoku-full`). */

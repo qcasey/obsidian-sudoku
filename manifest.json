@@ -1,7 +1,7 @@
 {
 	"id": "pencil-sudoku",
 	"name": "Pencil Sudoku",
-	"version": "0.4.3",
+	"version": "0.5.0",
 	"minAppVersion": "1.8.7",
 	"description": "Sudoku to write in by hand: each puzzle is a note, read from your handwriting on a tablet and played with a number pad on a phone.",
 	"author": "Quinn Casey",

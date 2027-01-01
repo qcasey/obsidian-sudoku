@@ -105,6 +105,7 @@ export class Board {
 	/** Cells the player asked to have checked and that were wrong, until they change */
 	private readonly flagged = new Set<number>();
 	private steps: Step[] = [];
+	private undone: Step[] = [];
 	private live: Live | null = null;
 	/** The cell whose ink is waiting to be read */
 	private waiting: { cell: number; timer: number } | null = null;
@@ -177,6 +178,7 @@ export class Board {
 		this.live = null;
 		this.puzzle = puzzle;
 		this.steps = [];
+		this.undone = [];
 		this.flagged.clear();
 		this.selected = null;
 		this.refresh();
@@ -190,6 +192,10 @@ export class Board {
 
 	get canUndo(): boolean {
 		return this.steps.length > 0 && !this.locked;
+	}
+
+	get canRedo(): boolean {
+		return this.undone.length > 0 && !this.locked;
 	}
 
 	private get locked(): boolean {
@@ -466,10 +472,29 @@ export class Board {
 
 	// ---------------------------------------------------------------- moves
 
-	private remember(cell: number): void {
+	/** A cell as it stands, to go back to. */
+	private snapshot(cell: number): Step {
 		const ink = this.puzzle.ink[cell];
-		this.steps.push({ cell, entry: this.puzzle.entry[cell] ?? 0, ink: ink ? ink.map((s) => s.slice()) : null });
+		return { cell, entry: this.puzzle.entry[cell] ?? 0, ink: ink ? ink.map((s) => s.slice()) : null };
+	}
+
+	private remember(cell: number): void {
+		this.steps.push(this.snapshot(cell));
 		if (this.steps.length > 200) this.steps.shift();
+		// A new move: what was undone before it can no longer be done again.
+		this.undone = [];
+	}
+
+	private restore(step: Step): void {
+		if (this.waiting?.cell === step.cell) this.forgetWaiting();
+		this.puzzle.entry[step.cell] = step.entry;
+		if (step.ink) this.puzzle.ink[step.cell] = step.ink;
+		else delete this.puzzle.ink[step.cell];
+		this.flagged.delete(step.cell);
+		this.lastInk = { cell: -1, time: -Infinity };
+		// Ink that was undone before it had been read is read now.
+		if (step.ink && !step.entry) this.readCell(step.cell);
+		else this.after();
 	}
 
 	/** Redraw, save, and see whether that was the last digit. */
@@ -542,13 +567,17 @@ export class Board {
 		if (this.locked) return;
 		const step = this.steps.pop();
 		if (!step) return;
-		if (this.waiting?.cell === step.cell) this.forgetWaiting();
-		this.puzzle.entry[step.cell] = step.entry;
-		if (step.ink) this.puzzle.ink[step.cell] = step.ink;
-		else delete this.puzzle.ink[step.cell];
-		this.flagged.delete(step.cell);
-		this.lastInk = { cell: -1, time: -Infinity };
-		this.after();
+		this.undone.push(this.snapshot(step.cell));
+		this.restore(step);
+	}
+
+	/** Do again what was last undone. */
+	redo(): void {
+		if (this.locked) return;
+		const step = this.undone.pop();
+		if (!step) return;
+		this.steps.push(this.snapshot(step.cell));
+		this.restore(step);
 	}
 
 	/**
