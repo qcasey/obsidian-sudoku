@@ -254,6 +254,9 @@ export class Game {
 		this.el.classList.toggle('is-beside', beside);
 		// Only a pad standing beside the grid can be put away: under the grid, on a phone, it is the only way to enter a digit.
 		this.el.classList.toggle('is-padless', beside && this.host.padShown?.get() === false);
+		this.board.padless = this.el.classList.contains('is-padless');
+		const picked = this.board.selected;
+		if (this.board.padless && picked !== null && !this.board.pickable(picked)) this.board.pick(null, false);
 		const home = beside ? this.top : this.pad;
 		if (this.acts.parentElement !== home) {
 			if (beside) this.top.insertBefore(this.acts, this.checkButton);

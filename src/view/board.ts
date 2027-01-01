@@ -28,6 +28,8 @@ export interface BoardOptions {
 	still: boolean;
 	/** How the puzzle is drawn: 'plain' in the theme's colours, or 'paper' like a page scanned from a puzzle book */
 	look: string;
+	/** The type the digits are set in: one of the settings' FONTS */
+	font: string;
 	/** Tip size of the pen, mm, on a tablet's grid */
 	penSize: number;
 	/** The ink, by Foolscap's name for it (ink/colors.ts) */
@@ -87,6 +89,8 @@ export class Board {
 	private written = false;
 	/** When the pencil last touched, by the page's clock */
 	lastPen = -Infinity;
+	/** The number pad is put away: taps then pick only cells the player has filled (see pick). */
+	padless = false;
 	private readonly print: HTMLCanvasElement;
 	private printKey = '';
 	private printTimer = 0;
@@ -268,6 +272,7 @@ export class Board {
 		}
 		this.el.classList.toggle('is-solved', !!p.solved);
 		this.el.dataset.look = this.options.look;
+		this.el.dataset.font = this.options.font;
 		this.printed();
 		this.drawInk();
 	}
@@ -294,19 +299,32 @@ export class Board {
 		const thinLine = color('--sudoku-print-thin', '#7d756c');
 		const ink = color('--sudoku-print-digit', '#6f675f');
 		const px = Math.round(this.size * Math.min(3, this.win.devicePixelRatio || 1));
-		const what = [this.puzzle.given.join(''), line, thinLine, ink].join(' ');
+		// The type is whatever the cells are set in, so the printed digits follow the Digit font setting (and the theme's own font).
+		const family = this.win.getComputedStyle(this.cells[0] as HTMLElement).fontFamily || 'sans-serif';
+		const weight = color('--sudoku-given-weight', '600');
+		const what = [this.puzzle.given.join(''), line, thinLine, ink, weight, family].join(' ');
 		const key = `${what} ${px}`;
 		if (key === this.printKey) return;
 		// Only the size is new (a pinch, most likely): the picture there is stretches meanwhile, and a sharp one follows.
 		if (this.printKey.startsWith(what + ' ')) {
-			this.printTimer = this.win.setTimeout(() => this.print1(key, px, line, thinLine, ink), 250);
+			this.printTimer = this.win.setTimeout(() => this.print1(key, px, line, thinLine, ink, weight, family), 250);
 			return;
 		}
-		this.print1(key, px, line, thinLine, ink);
+		this.print1(key, px, line, thinLine, ink, weight, family);
 	}
 
-	private print1(key: string, px: number, line: string, thinLine: string, ink: string): void {
+	private print1(key: string, px: number, line: string, thinLine: string, ink: string, weight: string, family: string): void {
 		this.printKey = key;
+		// Each type stands at its own height: measure a digit, and set the baseline so it sits in the middle of its cell.
+		const SIZE = 56;
+		const measure = this.el.ownerDocument.createElement('canvas').getContext('2d');
+		let rise = SIZE * 0.7;
+		if (measure) {
+			measure.font = `${weight} ${SIZE}px ${family}`;
+			rise = measure.measureText('8').actualBoundingBoxAscent || rise;
+		}
+		const base = 50 + rise / 2;
+		const esc = (t: string): string => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 		// In the drawing's own units (a cell is 100), so the look is the same at every size of grid.
 		// Two filters share one slow wave, so lines and digits lean together; only the lines get the
 		// rough edge as well, which on digits this small reads as blur.
@@ -327,16 +345,15 @@ export class Board {
 		let digits = '';
 		for (let i = 0; i < 81; i++) {
 			const v = this.puzzle.given[i];
-			if (v) digits += `<text x="${(i % 9) * 100 + 50}" y="${Math.floor(i / 9) * 100 + 69.5}">${v}</text>`;
+			if (v) digits += `<text x="${(i % 9) * 100 + 50}" y="${(Math.floor(i / 9) * 100 + base).toFixed(1)}">${v}</text>`;
 		}
-		// Times has figures all of one height; Georgia's hang below the line and look off centre in a cell.
 		const svg =
 			`<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 900 900">` +
 			`<defs><filter id="l" ${region}>${wave}${rough}</filter><filter id="d" ${region}>${wave}</filter></defs>` +
 			`<g filter="url(#l)" fill="none" stroke="${line}">` +
 			`<path d="${thin}" stroke="${thinLine}" stroke-width="2.6"/><path d="${thick}" stroke-width="7"/>` +
 			`<rect x="5" y="5" width="890" height="890" stroke-width="10"/></g>` +
-			`<g filter="url(#d)" fill="${ink}" text-anchor="middle" font-family="'Times New Roman', Times, 'Liberation Serif', serif" font-weight="700" font-size="58">${digits}</g>` +
+			`<g filter="url(#d)" fill="${ink}" text-anchor="middle" font-family="${esc(family)}" font-weight="${esc(weight)}" font-size="${SIZE}">${digits}</g>` +
 			`</svg>`;
 		const img = this.el.ownerDocument.createElement('img');
 		img.onload = () => {
@@ -612,10 +629,18 @@ export class Board {
 
 	pick(cell: number | null, toggle: boolean): void {
 		if (this.locked) return;
+		// With the pad put away a tap (a finger's or the pencil's) picks only a cell the player has filled, to erase it:
+		// an empty cell has nothing to be filled from, and a printed one nothing to be done to it.
+		if (toggle && this.padless && cell !== null && !this.pickable(cell)) cell = null;
 		this.selected = cell !== null && toggle && this.selected === cell && !(this.options.still && this.written) ? null : cell;
 		this.written = false;
 		this.refresh();
 		this.events?.selected();
+	}
+
+	/** Can this cell be picked by a tap while the pad is put away? Only one holding the player's own digit or writing. */
+	pickable(cell: number): boolean {
+		return !this.puzzle.given[cell] && (!!this.puzzle.entry[cell] || !!this.puzzle.ink[cell]);
 	}
 
 	/** Step the picked cell along a row or column, for arrow keys. */

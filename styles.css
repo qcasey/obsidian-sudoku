@@ -167,7 +167,8 @@ body.sudoku-full .titlebar {
 		inset 0 calc(var(--b) * -1) 0 var(--bc);
 	font-size: calc(var(--sudoku-cell, 36px) * 0.62);
 	line-height: 1;
-	font-variant-numeric: tabular-nums;
+	font-family: var(--sudoku-font, inherit);
+	font-variant-numeric: tabular-nums lining-nums;
 	color: var(--sudoku-ink);
 	pointer-events: none;
 }
@@ -194,7 +195,7 @@ body.sudoku-full .titlebar {
 .sudoku-cell.is-given {
 	color: var(--text-normal);
 	/* Heavier than what the player enters: navy ink and black print are close in colour. */
-	font-weight: 600;
+	font-weight: var(--sudoku-given-weight, 600);
 }
 
 .sudoku-cell.is-peer {
@@ -227,6 +228,13 @@ body.sudoku-full .titlebar {
 .sudoku-cell:nth-child(n + 73).is-selected::after {
 	bottom: -2px;
 }
+
+/* The Digit font setting. Each is a stack, since no one of these is on every device. */
+.sudoku-board[data-font='sans'] { --sudoku-font: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+.sudoku-board[data-font='geometric'] { --sudoku-font: 'Avenir Next', Avenir, 'Century Gothic', Futura, sans-serif; }
+.sudoku-board[data-font='rounded'] { --sudoku-font: ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', 'Varela Round', sans-serif; }
+.sudoku-board[data-font='typewriter'] { --sudoku-font: 'American Typewriter', 'Courier New', Courier, monospace; }
+.sudoku-board[data-font='serif'] { --sudoku-font: 'Times New Roman', Times, 'Liberation Serif', serif; --sudoku-given-weight: 700; }
 
 /* The inks are Foolscap's, each with its shade for a dark theme. */
 .sudoku-board[data-ink='ink'] { --sudoku-ink: #16161a; }

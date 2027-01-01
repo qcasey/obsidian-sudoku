@@ -11,6 +11,7 @@ An Obsidian plugin: sudoku to write in by hand. On a tablet you write the digits
 - **Full screen**: the arrows beside *New*, or the command *Full screen on or off*. The app's tabs, bars and sidebars go; the arrows, Escape or leaving the puzzle bring them back.
 - **Moving the puzzle**: hold a finger still on it for a moment, then drag. Grid and pad go together and stay in the view; let go near the middle and it centres again. Where you leave it is remembered on that device.
 - **Appearance**: *Plain* follows your theme. *Paper* (in the settings) is a page from a puzzle book: warm paper with a grain, printed digits, and a grid whose lines waver a little. In a dark theme the page turns dark, with pale print.
+- **Digit font**: the printed digits can be set in your theme's font, Helvetica, Avenir, a rounded face, a typewriter face or Times, in either appearance.
 - **Highlights**: the picked cell's row, column and box are shaded and cells with the same digit tinted. *Still puzzle* in the settings turns all of it off, and the ring round a cell you have written in too: only a cell you tap shows a ring, for the pad.
 - **Undo, redo, erase** are above the grid beside *Check* when the pad stands beside the grid, and head the pad when it lies under. Beside the grid the pad can be put away and brought back with the nine-keys button (remembered on that device).
 - **Pinch** the grid with two fingers to make it larger or smaller; the *Grid size* setting follows.

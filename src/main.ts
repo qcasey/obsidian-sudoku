@@ -183,7 +183,7 @@ export default class SudokuPlugin extends Plugin {
 
 	boardOptions(): BoardOptions {
 		const s = this.settings;
-		return { readOnly: false, keepInk: s.keepInk, showRead: s.showRead, markMistakes: s.markMistakes, still: s.still, look: s.look, penSize: s.penSize, ink: s.ink };
+		return { readOnly: false, keepInk: s.keepInk, showRead: s.showRead, markMistakes: s.markMistakes, still: s.still, look: s.look, font: s.font, penSize: s.penSize, ink: s.ink };
 	}
 
 	private eachView(visit: (view: SudokuView) => void): void {

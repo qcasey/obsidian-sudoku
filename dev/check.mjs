@@ -135,6 +135,12 @@ function pickClear(digit, n) {
 	await page.locator('button[aria-label="Number pad"]').click();
 	assert.ok(!(await page.locator('.sudoku-pad').isVisible()), 'the pad is put away');
 	await page.screenshot({ path: SHOTS + '/tablet-padless.png' });
+	// With the pad away a tap picks neither an empty cell nor a printed one.
+	for (const sel of ['.sudoku-cell:not(.is-given)', '.sudoku-cell.is-given']) {
+		const b = await page.locator(sel).first().boundingBox();
+		await page.evaluate(([x, y]) => window.tap('touch', x, y), [b.x + b.width / 2, b.y + b.height / 2]);
+		assert.equal(await page.locator('.sudoku-cell.is-selected').count(), 0, 'no pick with the pad away: ' + sel);
+	}
 	await page.locator('button[aria-label="Number pad"]').click();
 	assert.ok(await page.locator('.sudoku-pad').isVisible(), 'and brought back');
 	// Two fingers pinch the grid smaller, and it stays that size.
