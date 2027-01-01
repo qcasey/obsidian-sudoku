@@ -341,7 +341,8 @@ export class Game {
 	/**
 	 * The app's pull-down gesture (a finger drawn down the view runs a command) has no place on a puzzle,
 	 * where a hand rests and slides: a touch moving up or down is kept from the app. One moving sideways
-	 * is let through, so the sidebars can still be swiped in.
+	 * is let through, so the sidebars can still be swiped in; except in full screen, where the puzzle is
+	 * alone and no swipe reaches the app at all.
 	 */
 	private readonly onPull = (e: TouchEvent): void => {
 		const t = e.touches[0];
@@ -351,7 +352,7 @@ export class Game {
 			return;
 		}
 		const from = this.pullFrom;
-		if (from && Math.abs(t.clientY - from.y) >= Math.abs(t.clientX - from.x)) e.stopPropagation();
+		if (this.host.full?.on() || (from && Math.abs(t.clientY - from.y) >= Math.abs(t.clientX - from.x))) e.stopPropagation();
 	};
 
 	private readonly onHoldDown = (e: PointerEvent): void => {
