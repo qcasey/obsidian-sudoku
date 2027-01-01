@@ -443,8 +443,13 @@ body.sudoku-full.sudoku-paper .workspace-split.mod-root,
 body.sudoku-full.sudoku-paper .workspace-tabs,
 body.sudoku-full.sudoku-paper .workspace-tab-container,
 body.sudoku-full.sudoku-paper .workspace-leaf,
-body.sudoku-full.sudoku-paper .workspace-leaf-content[data-type='pencil-sudoku'] {
+body.sudoku-full.sudoku-paper .workspace-leaf-content[data-type='pencil-sudoku'],
+body.sudoku-full.sudoku-paper .workspace-leaf-content[data-type='pencil-sudoku'] > .view-content,
+body.sudoku-full.sudoku-paper .sudoku-game[data-look='paper'] {
+	/* The puzzle's own page too: one page, laid once on the body, has no seam where two would meet. */
 	background: transparent !important;
+	border: none !important;
+	box-shadow: none !important;
 }
 
 /* A page has colours of its own, light or dark with the theme: the ones the plugin reads are set here. */
