@@ -421,7 +421,7 @@ body.sudoku-full .titlebar {
 /* The grain of the page and its faint uneven patches, for a light page and a dark one. */
 body {
 	--sudoku-paper-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.3 0 0 0 0 0.24 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.35 0 0 0 0 0.28 0.3 0 0 0 -0.09'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
-	--sudoku-paper-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0 0.75 0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.8 0 0 0 0 0.7 0 0 0 0 0.55 0.07 0 0 0 -0.02'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
+	--sudoku-paper-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0 0.75 0 0 0 0.02 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.8 0 0 0 0 0.7 0 0 0 0 0.55 0.04 0 0 0 -0.012'/%3E%3C/filter%3E%3Crect width='600' height='600' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Full screen in the paper look: the page reaches the edges of the screen, under the clock and battery too.
@@ -432,7 +432,7 @@ body.sudoku-full.sudoku-paper {
 }
 
 body.sudoku-full.sudoku-paper.theme-dark {
-	background-color: #100d0a !important;
+	background-color: #070605 !important;
 	background-image: var(--sudoku-paper-dark) !important;
 }
 
@@ -482,15 +482,15 @@ body.sudoku-full.sudoku-paper .sudoku-game[data-look='paper'] {
 	--sudoku-print-digit: #b4ada3;
 	--sudoku-wanted: #b4ada3;
 	--sudoku-on-wanted: #1b1713;
-	--background-primary: #100d0a;
+	--background-primary: #070605;
 	--text-normal: #d6d0c6;
 	--text-muted: #a39c92;
 	--text-faint: #6f6960;
 	--text-error: #ff7a68;
 	--background-modifier-hover: rgba(240, 225, 200, 0.07);
 	--text-selection: rgba(150, 170, 255, 0.18);
-	--interactive-normal: #221e19;
-	--interactive-hover: #2c2721;
+	--interactive-normal: #191613;
+	--interactive-hover: #231f1a;
 	background-image: var(--sudoku-paper-dark);
 }
 
