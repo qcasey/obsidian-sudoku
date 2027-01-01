@@ -171,6 +171,8 @@ export class Game {
 			solved: () => this.update(),
 		});
 
+		this.el.dataset.look = this.board.options.look;
+
 		const pad = make('div', 'sudoku-pad', this.el);
 		this.pad = pad;
 		const keys = make('div', 'sudoku-keys', pad);
@@ -229,6 +231,7 @@ export class Game {
 	/** Settings, the theme or full screen have changed. */
 	restyle(): void {
 		this.board.options = this.host.options();
+		this.el.dataset.look = this.board.options.look;
 		this.board.refresh();
 		this.layout();
 		this.update();

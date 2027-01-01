@@ -17,6 +17,8 @@ export interface SudokuSettings {
 	markMistakes: boolean;
 	/** Nothing is shaded or tinted, and writing in a cell leaves no mark round it */
 	still: boolean;
+	/** How the puzzle is drawn: one of LOOKS */
+	look: string;
 	/** The widest the grid is drawn, css px */
 	gridSize: number;
 	/** Tip size of the pen, mm */
@@ -27,6 +29,7 @@ export interface SudokuSettings {
 
 /** Foolscap's inks, by the names it keeps them under, and the theme's own accent colour. */
 export const INKS: Record<string, string> = { navy: 'Navy', ink: 'Black', blue: 'Blue', red: 'Red', green: 'Green', purple: 'Purple', gray: 'Gray', accent: 'Accent colour of the theme' };
+export const LOOKS: Record<string, string> = { plain: 'Plain', paper: 'Paper' };
 export const GRID_MIN = 300;
 export const GRID_MAX = 900;
 export const PEN_MIN = 0.35;
@@ -49,6 +52,7 @@ export function normalizeSettings(raw: unknown): SudokuSettings {
 		markMistakes: r.markMistakes === true,
 		// 0.4.2 had two switches for this; both off is what it now means.
 		still: typeof r.still === 'boolean' ? r.still : old.showSame === false && old.showPeers === false,
+		look: typeof r.look === 'string' && r.look in LOOKS ? r.look : 'plain',
 		gridSize: typeof r.gridSize === 'number' && Number.isFinite(r.gridSize) ? Math.min(GRID_MAX, Math.max(GRID_MIN, Math.round(r.gridSize))) : 468,
 		penSize: typeof r.penSize === 'number' && Number.isFinite(r.penSize) ? Math.min(PEN_MAX, Math.max(PEN_MIN, r.penSize)) : 0.9,
 		ink: typeof r.ink === 'string' && r.ink in INKS ? r.ink : 'navy',
@@ -120,6 +124,17 @@ export class SudokuSettingTab extends PluginSettingTab {
 						save();
 					}),
 			);
+
+		new Setting(containerEl)
+			.setName('Appearance')
+			.setDesc('Plain follows your theme. Paper is a page from a puzzle book: warm paper with a grain, printed digits, and a grid whose lines waver a little. Paper stays light in a dark theme.')
+			.addDropdown((d) => {
+				for (const [id, name] of Object.entries(LOOKS)) d.addOption(id, name);
+				d.setValue(s.look).onChange((v) => {
+					s.look = v;
+					save();
+				});
+			});
 
 		new Setting(containerEl)
 			.setName('Ink')

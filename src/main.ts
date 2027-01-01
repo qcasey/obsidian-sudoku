@@ -178,11 +178,12 @@ export default class SudokuPlugin extends Plugin {
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 		this.eachView((v) => v.restyle());
+		for (const e of this.embeds) e.board?.restyle({ ...this.boardOptions(), readOnly: true });
 	}
 
 	boardOptions(): BoardOptions {
 		const s = this.settings;
-		return { readOnly: false, keepInk: s.keepInk, showRead: s.showRead, markMistakes: s.markMistakes, still: s.still, penSize: s.penSize, ink: s.ink };
+		return { readOnly: false, keepInk: s.keepInk, showRead: s.showRead, markMistakes: s.markMistakes, still: s.still, look: s.look, penSize: s.penSize, ink: s.ink };
 	}
 
 	private eachView(visit: (view: SudokuView) => void): void {

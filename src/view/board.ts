@@ -15,6 +15,10 @@ import { Q, Shaper } from '../ink/shaper';
 import { isSolved, STRIDE, valueAt, type Ink, type Puzzle } from '../model/puzzle';
 import { BOX, COL, ROW } from '../sudoku/solver';
 
+const SVG = 'http://www.w3.org/2000/svg';
+/** Counts the paper drawings made, so each has a filter of its own name. */
+let prints = 0;
+
 export interface BoardOptions {
 	/** A picture of the puzzle: nothing can be changed */
 	readOnly: boolean;
@@ -26,6 +30,8 @@ export interface BoardOptions {
 	markMistakes: boolean;
 	/** A puzzle as still as one on paper: nothing is shaded or tinted, and writing in a cell leaves no mark round it */
 	still: boolean;
+	/** How the puzzle is drawn: 'plain' in the theme's colours, or 'paper' like a page scanned from a puzzle book */
+	look: string;
 	/** Tip size of the pen, mm, on a tablet's grid */
 	penSize: number;
 	/** The ink, by Foolscap's name for it (ink/colors.ts) */
@@ -85,6 +91,8 @@ export class Board {
 	private written = false;
 	/** When the pencil last touched, by the page's clock */
 	lastPen = -Infinity;
+	private readonly print: SVGSVGElement;
+	private printKey = '';
 
 	private readonly cells: HTMLElement[] = [];
 	private readonly digitEls: HTMLElement[] = [];
@@ -135,6 +143,10 @@ export class Board {
 			this.digitEls.push(digit);
 			this.readEls.push(read);
 		}
+		this.print = doc.createElementNS(SVG, 'svg');
+		this.print.setAttribute('class', 'sudoku-print');
+		this.print.setAttribute('viewBox', '0 0 900 900');
+		this.el.append(this.print);
 		this.canvas = doc.createElement('canvas');
 		this.canvas.className = 'sudoku-ink';
 		this.liveCanvas = doc.createElement('canvas');
@@ -205,7 +217,12 @@ export class Board {
 	// ---------------------------------------------------------------- drawing
 
 	/** The theme's colours may have changed. */
-	restyle(): void {
+	restyle(options?: BoardOptions): void {
+		if (options) {
+			this.options = options;
+			this.refresh();
+			return;
+		}
 		this.drawInk();
 	}
 
@@ -250,7 +267,53 @@ export class Board {
 			cell.classList.toggle('is-unread', unread);
 		}
 		this.el.classList.toggle('is-solved', !!p.solved);
+		this.el.dataset.look = this.options.look;
+		this.printed();
 		this.drawInk();
+	}
+
+	/**
+	 * The paper look: the grid and the printed digits as one drawing, pushed about a little by a
+	 * filter so the lines waver and the edges are rough, like a page scanned from a puzzle book.
+	 * Drawn again only when the printed digits change.
+	 */
+	private printed(): void {
+		const want = this.options.look === 'paper' ? this.puzzle.given.join('') : '';
+		if (want === this.printKey) return;
+		this.printKey = want;
+		const svg = this.print;
+		svg.replaceChildren();
+		if (!want) return;
+		const doc = this.el.ownerDocument;
+		const make = (tag: string, into: Element, attrs: Record<string, string | number>): SVGElement => {
+			const el = doc.createElementNS(SVG, tag);
+			for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+			into.append(el);
+			return el;
+		};
+		const id = `sudoku-print-${++prints}`;
+		// In the drawing's own units (a cell is 100), so the look is the same at every size of grid.
+		const filter = make('filter', make('defs', svg, {}), { id, x: '-3%', y: '-3%', width: '106%', height: '106%', filterUnits: 'objectBoundingBox' });
+		make('feTurbulence', filter, { type: 'fractalNoise', baseFrequency: 0.006, numOctaves: 2, seed: 7, result: 'wave' });
+		make('feDisplacementMap', filter, { in: 'SourceGraphic', in2: 'wave', scale: 9, xChannelSelector: 'R', yChannelSelector: 'G', result: 'wavy' });
+		make('feTurbulence', filter, { type: 'fractalNoise', baseFrequency: 0.06, numOctaves: 2, seed: 3, result: 'grain' });
+		make('feDisplacementMap', filter, { in: 'wavy', in2: 'grain', scale: 3, xChannelSelector: 'G', yChannelSelector: 'R' });
+		const g = make('g', svg, { filter: `url(#${id})` });
+		let thin = '';
+		let thick = '';
+		for (let k = 1; k < 9; k++) {
+			const d = `M${k * 100} 0V900M0 ${k * 100}H900`;
+			if (k % 3) thin += d;
+			else thick += d;
+		}
+		make('path', g, { class: 'sudoku-print-thin', d: thin });
+		make('path', g, { class: 'sudoku-print-thick', d: thick });
+		make('rect', g, { class: 'sudoku-print-edge', x: 5, y: 5, width: 890, height: 890 });
+		for (let i = 0; i < 81; i++) {
+			const v = this.puzzle.given[i];
+			if (!v) continue;
+			make('text', g, { class: 'sudoku-print-digit', x: (i % 9) * 100 + 50, y: Math.floor(i / 9) * 100 + 69 }).textContent = String(v);
+		}
 	}
 
 	private pen(canvas: HTMLCanvasElement, color: string): CanvasRenderingContext2D | null {
