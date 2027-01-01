@@ -82,6 +82,7 @@ export default class SudokuPlugin extends Plugin {
 	async onload(): Promise<void> {
 		this.settings = normalizeSettings(await this.loadData());
 		addIcon(ICON, ICON_SVG);
+		this.showTitleBar();
 
 		this.registerView(VIEW_TYPE, (leaf: WorkspaceLeaf) => new SudokuView(leaf, this));
 		this.openNotesAsPuzzles();
@@ -100,6 +101,17 @@ export default class SudokuPlugin extends Plugin {
 			checkCallback: (checking) => {
 				if (!this.app.workspace.getActiveViewOfType(SudokuView)) return false;
 				if (!checking) this.setFull(!this.full);
+				return true;
+			},
+		});
+		// Also in the menu of the title bar, which may be hidden.
+		this.addCommand({
+			id: 'open-as-markdown',
+			name: 'Open this puzzle as Markdown',
+			checkCallback: (checking) => {
+				const view = this.app.workspace.getActiveViewOfType(SudokuView);
+				if (!view) return false;
+				if (!checking) this.openAsMarkdown(view);
 				return true;
 			},
 		});
@@ -169,14 +181,21 @@ export default class SudokuPlugin extends Plugin {
 
 	onunload(): void {
 		activeDocument.body.classList.remove('sudoku-full');
+		activeDocument.body.classList.remove('sudoku-no-title');
 		// A puzzle left open would be a dead tab once this view type is gone: hand it back as Markdown.
 		this.eachView((v) => {
 			if (v.file) void v.leaf.setViewState({ type: 'markdown', state: { file: v.file.path } });
 		});
 	}
 
+	/** The bar above a puzzle with its name and the menu: there or not by the setting (styles.css, `sudoku-no-title`). */
+	private showTitleBar(): void {
+		activeDocument.body.classList.toggle('sudoku-no-title', !this.settings.titleBar);
+	}
+
 	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
+		this.showTitleBar();
 		this.eachView((v) => v.restyle());
 		for (const e of this.embeds) e.board?.restyle({ ...this.boardOptions(), readOnly: true });
 	}

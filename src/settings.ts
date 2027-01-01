@@ -21,6 +21,8 @@ export interface SudokuSettings {
 	look: string;
 	/** The type the digits are set in: one of FONTS */
 	font: string;
+	/** Show the bar above a puzzle with its name and menu (a phone always has it) */
+	titleBar: boolean;
 	/** The widest the grid is drawn, css px */
 	gridSize: number;
 	/** Tip size of the pen, mm */
@@ -58,6 +60,7 @@ export function normalizeSettings(raw: unknown): SudokuSettings {
 		still: typeof r.still === 'boolean' ? r.still : old.showSame === false && old.showPeers === false,
 		look: typeof r.look === 'string' && r.look in LOOKS ? r.look : 'plain',
 		font: typeof r.font === 'string' && r.font in FONTS ? r.font : 'theme',
+		titleBar: r.titleBar === true,
 		gridSize: typeof r.gridSize === 'number' && Number.isFinite(r.gridSize) ? Math.min(GRID_MAX, Math.max(GRID_MIN, Math.round(r.gridSize))) : 468,
 		penSize: typeof r.penSize === 'number' && Number.isFinite(r.penSize) ? Math.min(PEN_MAX, Math.max(PEN_MIN, r.penSize)) : 0.9,
 		ink: typeof r.ink === 'string' && r.ink in INKS ? r.ink : 'navy',
@@ -189,6 +192,16 @@ export class SudokuSettingTab extends PluginSettingTab {
 			.addToggle((t) =>
 				t.setValue(s.still).onChange((v) => {
 					s.still = v;
+					save();
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName('Title bar')
+			.setDesc('The bar above a puzzle with the note\'s name and the menu. Turned off, a tablet or computer shows only the tabs above the puzzle; rename or delete the note from its tab or the file list, and open it as Markdown from the command palette. A phone always has the bar.')
+			.addToggle((t) =>
+				t.setValue(s.titleBar).onChange((v) => {
+					s.titleBar = v;
 					save();
 				}),
 			);

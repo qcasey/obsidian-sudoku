@@ -110,6 +110,11 @@
 	stroke-linejoin: round;
 }
 
+/* The Title bar setting turned off. A phone keeps the bar: it has no tabs, and the bar is how one gets about. */
+body.sudoku-no-title:not(.is-phone) .workspace-leaf-content[data-type='pencil-sudoku'] > .view-header {
+	display: none;
+}
+
 /* Full screen: the puzzle alone, without the app's tabs, bars and sidebars. */
 body.sudoku-full .workspace-tab-header-container,
 body.sudoku-full .view-header,
