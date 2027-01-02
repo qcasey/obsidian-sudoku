@@ -5,6 +5,20 @@
 	overflow: hidden;
 }
 
+/* The puzzle takes all of its pane below the title bar, whether or not the bar is there. The app sizes a view
+   as the pane less the height of a title bar, which leaves a strip bare at the bottom once the bar is hidden. */
+.workspace-leaf-content[data-type='pencil-sudoku'] {
+	display: flex;
+	flex-direction: column;
+}
+
+.workspace-leaf-content[data-type='pencil-sudoku'] > .view-content {
+	flex: 1 1 0;
+	height: auto !important;
+	min-height: 0;
+	margin: 0 !important;
+}
+
 .sudoku-game {
 	position: relative;
 	width: 100%;
